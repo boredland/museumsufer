@@ -111,15 +111,6 @@ export const SYNTHESIZED_CINEMAS: CinemaConfig[] = [
     website_url: "https://www.wuppertal-live.de",
   },
   {
-    slug: "bergisch-tanz-station-barmer-bahnhof",
-    name: "Tanz Station - Barmer Bahnhof",
-    address: "",
-    lat: 51.256,
-    lon: 7.15,
-    city: "wuppertal",
-    website_url: "https://www.wuppertal-live.de",
-  },
-  {
     slug: "bergisch-wtt-schauspiel-remscheid",
     name: "WTT / Schauspiel Remscheid",
     address: "",
@@ -261,7 +252,7 @@ export const SYNTHESIZED_CINEMAS: CinemaConfig[] = [
     lat: 50.0972,
     lon: 8.7449,
     city: "frankfurt",
-    website_url: "https://loveyourartist.com",
+    website_url: "https://hafen2.net",
   },
   {
     slug: "hansa-filmstudio",
