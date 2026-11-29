@@ -147,15 +147,6 @@ export const SYNTHESIZED_CINEMAS: CinemaConfig[] = [
     website_url: "https://www.kinoheld.de",
   },
   {
-    slug: "boell-hessen",
-    name: "Heinrich-Böll-Stiftung Hessen",
-    address: "",
-    lat: 50.1056,
-    lon: 8.6517,
-    city: "frankfurt",
-    website_url: "https://www.boell-hessen.de",
-  },
-  {
     slug: "botschaft-der-wildtiere",
     name: "Botschaft der Wildtiere",
     address: "",
@@ -397,15 +388,6 @@ export const SYNTHESIZED_CINEMAS: CinemaConfig[] = [
     lon: 10.0142,
     city: "hamburg",
     website_url: "https://savoy.premiumkino.de",
-  },
-  {
-    slug: "schanzenkino-73",
-    name: "SchanzenKino 73",
-    address: "",
-    lat: 53.561,
-    lon: 9.963,
-    city: "hamburg",
-    website_url: "https://www.kinoheld.de",
   },
   {
     slug: "studio-kino",
