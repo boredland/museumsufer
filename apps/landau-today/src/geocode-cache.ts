@@ -392,6 +392,7 @@ export const GEOCODE_CACHE: Record<string, [number, number]> = {
   "marienkapelle|kirrweiler": [49.303866, 8.166286],
   "marienkirche landau|landau in der pfalz": [49.193121, 8.115271],
   "marienkirche|landau": [49.193121, 8.115271],
+  "marienkirche|landau in der pfalz": [49.193121, 8.115271],
   "marktkirche bad bergzabern|bad bergzabern": [49.1008, 7.996343],
   "marktplatz|landau in der pfalz": [49.198283, 8.112344],
   "marktplatz|maikammer": [49.305216, 8.131629],

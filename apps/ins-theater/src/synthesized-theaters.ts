@@ -503,6 +503,16 @@ export const SYNTHESIZED_THEATERS: TheaterConfig[] = [
     ticketing_provider: null,
   },
   {
+    slug: "bergisch-werth-91",
+    name: "Werth 91",
+    address: "",
+    lat: 51.256,
+    lon: 7.15,
+    city: "wuppertal",
+    website_url: "https://www.wuppertal-live.de",
+    ticketing_provider: null,
+  },
+  {
     slug: "bergisch-wtt-schauspiel-remscheid",
     name: "WTT / Schauspiel Remscheid",
     address: "",
