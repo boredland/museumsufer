@@ -173,6 +173,7 @@ export const VENUE_NAMES: Readonly<Record<string, string>> = {
   "bergisch-glashalle-am-johannisberg": "Glashalle am Johannisberg",
   "bergisch-glucksbuchladen": "Glücksbuchladen",
   "bergisch-grafrath-museum": "Gräfrath-Museum",
+  "bergisch-green-goose-pub": "Green Goose Pub",
   "bergisch-gymnasium-sedanstrasse": "Gymnasium Sedanstraße",
   "bergisch-haases-papiertheater": "Haases Papiertheater",
   "bergisch-hauptkirche-sonnborn": "Hauptkirche Sonnborn",
