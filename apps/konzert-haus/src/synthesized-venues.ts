@@ -213,16 +213,6 @@ export const SYNTHESIZED_VENUES: VenueConfig[] = [
     default_genre: "classical",
   },
   {
-    slug: "bergisch-cvjm-luttringhausen",
-    name: "CVJM Lüttringhausen",
-    address: "",
-    lat: 51.178,
-    lon: 7.193,
-    city: "remscheid",
-    website_url: "https://www.wuppertal-live.de",
-    default_genre: "classical",
-  },
-  {
     slug: "bergisch-die-borse",
     name: "die börse",
     address: "",
@@ -710,7 +700,7 @@ export const SYNTHESIZED_VENUES: VenueConfig[] = [
     lon: 7.193,
     city: "remscheid",
     website_url: "https://www.wuppertal-live.de",
-    default_genre: "world",
+    default_genre: "classical",
   },
   {
     slug: "bergisch-rotationstheater",
@@ -940,7 +930,7 @@ export const SYNTHESIZED_VENUES: VenueConfig[] = [
     lon: 8.652,
     city: "darmstadt",
     website_url: "https://www.knabenschule.de",
-    default_genre: "jazz",
+    default_genre: "classical",
   },
   {
     slug: "caixaforum-valencia",
