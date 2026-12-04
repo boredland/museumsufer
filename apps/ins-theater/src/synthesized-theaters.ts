@@ -723,6 +723,16 @@ export const SYNTHESIZED_THEATERS: TheaterConfig[] = [
     ticketing_provider: null,
   },
   {
+    slug: "jazzinstitut-darmstadt",
+    name: "Jazzinstitut Darmstadt",
+    address: "",
+    lat: 49.8557,
+    lon: 8.656,
+    city: "darmstadt",
+    website_url: "https://www.jazzinstitut.de",
+    ticketing_provider: null,
+  },
+  {
     slug: "karlstorbahnhof",
     name: "Karlstorbahnhof Heidelberg",
     address: "",
@@ -930,16 +940,6 @@ export const SYNTHESIZED_THEATERS: TheaterConfig[] = [
     lon: 7.1466,
     city: "wuppertal",
     website_url: "https://www.wuppertal-live.de",
-    ticketing_provider: null,
-  },
-  {
-    slug: "wdc2026-stadtbucherei-frankfurt-zentralbibliothek",
-    name: "Stadtbücherei Frankfurt – Zentralbibliothek",
-    address: "",
-    lat: 50.1131502,
-    lon: 8.6843298,
-    city: "frankfurt",
-    website_url: "https://wdc2026.org",
     ticketing_provider: null,
   },
   {

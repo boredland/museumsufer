@@ -102,6 +102,7 @@ export const GEOCODE_CACHE: Record<string, [number, number]> = {
   "bücherknecht|landau in der pfalz": [49.199302, 8.113713],
   "bürgerhaus hayna|herxheim-hayna": [49.122109, 8.204088],
   "bürgerhaus im haus rassiga|maikammer": [49.305216, 8.131629],
+  "bürgerhaus maikammer|maikammer": [49.304227, 8.131615],
   "bürgerhaus|niederotterbach": [49.061521, 8.046086],
   "bürgerhaus|rinnthal": [49.220261, 7.930241],
   "bürgerhaus|schweigen-rechtenbach": [49.054042, 7.955499],

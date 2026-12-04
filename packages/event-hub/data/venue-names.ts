@@ -145,6 +145,7 @@ export const VENUE_NAMES: Readonly<Record<string, string>> = {
   "bergisch-ev-ref-kirchengemeinde-ronsdorf": "Ev.-Ref. Kirchengemeinde Ronsdorf",
   "bergisch-ev-stadtkirche-am-fronhof": "Ev. Stadtkirche am Fronhof",
   "bergisch-ev-stadtkirche-lennep": "Ev. Stadtkirche Lennep",
+  "bergisch-ev-stadtkirche-luttringhausen": "Ev. Stadtkirche Lüttringhausen",
   "bergisch-ev-stadtkirche-ohligs": "Ev. Stadtkirche Ohligs",
   "bergisch-ev-stadtkirche-remscheid": "Ev. Stadtkirche Remscheid",
   "bergisch-evangelisch-methodistische-kirche": "Evangelisch-methodistische Kirche",
