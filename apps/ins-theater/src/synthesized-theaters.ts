@@ -143,6 +143,16 @@ export const SYNTHESIZED_THEATERS: TheaterConfig[] = [
     ticketing_provider: null,
   },
   {
+    slug: "bergisch-edith-sonnenschein-bestattungen",
+    name: "Edith Sonnenschein Bestattungen",
+    address: "",
+    lat: 51.256,
+    lon: 7.15,
+    city: "wuppertal",
+    website_url: "https://www.wuppertal-live.de",
+    ticketing_provider: null,
+  },
+  {
     slug: "bergisch-ev-ref-kirchengemeinde-ronsdorf",
     name: "Ev.-Ref. Kirchengemeinde Ronsdorf",
     address: "",
