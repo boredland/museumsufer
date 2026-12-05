@@ -222,6 +222,7 @@ export const VENUE_NAMES: Readonly<Record<string, string>> = {
   "bergisch-knauss-kunsthandel": "Knauss Kunsthandel",
   "bergisch-knipex": "Knipex",
   "bergisch-knipex-forum": "Knipex - Forum",
+  "bergisch-kontakthof": "Kontakthof",
   "bergisch-konzertmuschel-im-stadtpark": "Konzertmuschel im Stadtpark",
   "bergisch-kraftstation": "Kraftstation",
   "bergisch-kubis-musik-cafe": "Kubis Musik-Café",
