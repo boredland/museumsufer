@@ -173,16 +173,6 @@ export const SYNTHESIZED_THEATERS: TheaterConfig[] = [
     ticketing_provider: null,
   },
   {
-    slug: "bergisch-feg-freie-ev-gem-elberfeld",
-    name: "FeG freie ev. Gem. Elberfeld",
-    address: "",
-    lat: 51.256,
-    lon: 7.15,
-    city: "wuppertal",
-    website_url: "https://www.wuppertal-live.de",
-    ticketing_provider: null,
-  },
-  {
     slug: "bergisch-festsaal-der-rudolf-steiner-schule-wuppertal",
     name: "Festsaal der Rudolf-Steiner-Schule Wuppertal",
     address: "",
@@ -930,16 +920,6 @@ export const SYNTHESIZED_THEATERS: TheaterConfig[] = [
     lon: 8.2564,
     city: "wiesbaden",
     website_url: "https://velvets.reservix.de",
-    ticketing_provider: null,
-  },
-  {
-    slug: "von-der-heydt-museum",
-    name: "Von der Heydt-Museum",
-    address: "",
-    lat: 51.2574,
-    lon: 7.1466,
-    city: "wuppertal",
-    website_url: "https://www.wuppertal-live.de",
     ticketing_provider: null,
   },
   {

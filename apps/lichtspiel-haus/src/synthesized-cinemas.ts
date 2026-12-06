@@ -111,15 +111,6 @@ export const SYNTHESIZED_CINEMAS: CinemaConfig[] = [
     website_url: "https://www.wuppertal-live.de",
   },
   {
-    slug: "bergisch-wuppertal-diverse-orte",
-    name: "Wuppertal (diverse Orte)",
-    address: "",
-    lat: 51.256,
-    lon: 7.15,
-    city: "wuppertal",
-    website_url: "https://www.wuppertal-live.de",
-  },
-  {
     slug: "bergisch-yoga-simha",
     name: "Yoga Simha",
     address: "",
@@ -271,15 +262,6 @@ export const SYNTHESIZED_CINEMAS: CinemaConfig[] = [
     lon: 8.6595,
     city: "frankfurt",
     website_url: "https://www.institutfrancais.de",
-  },
-  {
-    slug: "juedisches-museum-frankfurt",
-    name: "Jüdisches Museum Frankfurt",
-    address: "",
-    lat: 50.104,
-    lon: 8.6649,
-    city: "frankfurt",
-    website_url: "https://www.juedischesmuseum.de",
   },
   {
     slug: "kamera-heidelberg",
