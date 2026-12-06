@@ -533,6 +533,7 @@ export const VENUE_NAMES: Readonly<Record<string, string>> = {
   "jazz-palmengarten": "Jazz im Palmengarten",
   "jazz-valencia-auditorio-de-la-unio-de-tres-forques": "Auditorio de la Unió de Tres Forques",
   "jazz-valencia-burning-house": "Burning House",
+  "jazz-valencia-ca-revolta": "Ca Revolta",
   "jazz-valencia-cim-benimaclet": "CIM Benimaclet",
   "jazz-valencia-jimmy-glass-jazz-bar": "Jimmy Glass Jazz Bar",
   "jazz-valencia-la-rambleta": "La Rambleta",

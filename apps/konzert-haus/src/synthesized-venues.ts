@@ -1243,6 +1243,16 @@ export const SYNTHESIZED_VENUES: VenueConfig[] = [
     default_genre: "jazz",
   },
   {
+    slug: "jazz-valencia-ca-revolta",
+    name: "Ca Revolta",
+    address: "",
+    lat: 39.4748,
+    lon: -0.3811,
+    city: "valencia",
+    website_url: "https://www.jazzvalencia.com",
+    default_genre: "jazz",
+  },
+  {
     slug: "jazz-valencia-cim-benimaclet",
     name: "CIM Benimaclet",
     address: "",
