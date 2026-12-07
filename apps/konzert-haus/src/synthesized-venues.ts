@@ -333,6 +333,16 @@ export const SYNTHESIZED_VENUES: VenueConfig[] = [
     default_genre: "classical",
   },
   {
+    slug: "bergisch-galileum-solingen",
+    name: "Galileum Solingen",
+    address: "",
+    lat: 51.171,
+    lon: 7.085,
+    city: "solingen",
+    website_url: "https://www.wuppertal-live.de",
+    default_genre: "classical",
+  },
+  {
     slug: "bergisch-green-goose-pub",
     name: "Green Goose Pub",
     address: "",

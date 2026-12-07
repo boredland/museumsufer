@@ -178,6 +178,7 @@ export const VENUE_NAMES: Readonly<Record<string, string>> = {
   "bergisch-green-goose-pub": "Green Goose Pub",
   "bergisch-gymnasium-sedanstrasse": "Gymnasium Sedanstraße",
   "bergisch-haases-papiertheater": "Haases Papiertheater",
+  "bergisch-haltestelle-h2o": "Haltestelle H2O",
   "bergisch-hauptkirche-sonnborn": "Hauptkirche Sonnborn",
   "bergisch-hauptkirche-unterbarmen": "Hauptkirche Unterbarmen",
   "bergisch-haus-der-begegnung-mehrgenerationenhaus": "Haus der Begegnung / Mehrgenerationenhaus",

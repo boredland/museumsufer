@@ -537,6 +537,7 @@ export const GEOCODE_CACHE: Record<string, [number, number]> = {
   "protestantische kirche nußdorf|landau in der pfalz": [49.198283, 8.112344],
   "protestantische kirche queichheim|landau in der pfalz": [49.196109, 8.138581],
   "protestantische kirche rechtenbach|schweigen-rechtenbach (rechtenbach)": [49.053625, 7.955299],
+  "protestantische kirche wollmesheim|landau in der pfalz": [49.182122, 8.083616],
   "protestantische kirchengemeinde offenbach / queich|offenbach an der queich": [49.195993, 8.192833],
   "protestantische kirche|klingenmünster": [49.138759, 8.017311],
   "protestantische pfarrkirche heuchelheim|heuchelheim-klingen": [49.142963, 8.054045],
