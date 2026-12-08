@@ -196,6 +196,7 @@ export const VENUE_NAMES: Readonly<Record<string, string>> = {
   "bergisch-hospizdienst-die-pusteblume": "Hospizdienst Die Pusteblume",
   "bergisch-hospizdienst-lebenszeiten-wuppertal": "Hospizdienst Lebenszeiten Wuppertal",
   "bergisch-hotel-amical": "Hotel Amical",
+  "bergisch-humboldtgymnasium": "Humboldtgymnasium",
   "bergisch-hutmacher": "Hutmacher",
   "bergisch-im-vogelsholz-40": "Im Vogelsholz 40",
   "bergisch-impulse-e-v-schule-fur-freie-gesundheitsberufe": "Impulse e.V. Schule für freie Gesundheitsberufe",
