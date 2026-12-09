@@ -803,16 +803,6 @@ export const SYNTHESIZED_VENUES: VenueConfig[] = [
     default_genre: "classical",
   },
   {
-    slug: "bergisch-tic-theater-in-wuppertal-spielstatte-atelier",
-    name: "TiC-Theater in Wuppertal - Spielstätte Atelier",
-    address: "",
-    lat: 51.256,
-    lon: 7.15,
-    city: "wuppertal",
-    website_url: "https://www.wuppertal-live.de",
-    default_genre: "jazz",
-  },
-  {
     slug: "bergisch-utopiastadt",
     name: "Utopiastadt",
     address: "",
@@ -1330,7 +1320,7 @@ export const SYNTHESIZED_VENUES: VenueConfig[] = [
     lon: 8.642,
     city: "darmstadt",
     website_url: "https://www.literaturhaus-darmstadt.de",
-    default_genre: "jazz",
+    default_genre: "classical",
   },
   {
     slug: "lutherkirche-wiesbaden",

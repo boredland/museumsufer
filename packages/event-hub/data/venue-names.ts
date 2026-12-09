@@ -264,6 +264,7 @@ export const VENUE_NAMES: Readonly<Record<string, string>> = {
   "bergisch-nordstadt-elberfeld": "Nordstadt Elberfeld",
   "bergisch-olberg": "Ölberg",
   "bergisch-olberg-hub": "Ölberg-Hub",
+  "bergisch-open-ground": "Open Ground",
   "bergisch-opernhaus": "Opernhaus",
   "bergisch-orangerie-im-botanischen-garten": "Orangerie im Botanischen Garten",
   "bergisch-paul-gerhardt-haus": "Paul-Gerhardt-Haus",
