@@ -21,15 +21,6 @@ export const SYNTHESIZED_CINEMAS: CinemaConfig[] = [
     website_url: "https://www.kinoheld.de",
   },
   {
-    slug: "archaeologisches-museum-frankfurt",
-    name: "Archäologisches Museum Frankfurt",
-    address: "",
-    lat: 50.1073,
-    lon: 8.6832,
-    city: "frankfurt",
-    website_url: "https://www.archaeologisches-museum-frankfurt.de",
-  },
-  {
     slug: "astor-hafencity",
     name: "ASTOR Film Lounge HafenCity",
     address: "",
@@ -253,6 +244,15 @@ export const SYNTHESIZED_CINEMAS: CinemaConfig[] = [
     lon: 8.6595,
     city: "frankfurt",
     website_url: "https://www.institutfrancais.de",
+  },
+  {
+    slug: "juedisches-museum-frankfurt",
+    name: "Jüdisches Museum Frankfurt",
+    address: "",
+    lat: 50.104,
+    lon: 8.6649,
+    city: "frankfurt",
+    website_url: "https://www.juedischesmuseum.de",
   },
   {
     slug: "kamera-heidelberg",
