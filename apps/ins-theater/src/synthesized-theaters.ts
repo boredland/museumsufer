@@ -849,7 +849,7 @@ export const SYNTHESIZED_THEATERS: TheaterConfig[] = [
     lat: 53.55,
     lon: 9.99,
     city: "hamburg",
-    website_url: "https://westwerk.org",
+    website_url: "https://schauspielhaus.de",
     ticketing_provider: null,
   },
   {
