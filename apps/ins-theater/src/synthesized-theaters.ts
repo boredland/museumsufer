@@ -603,6 +603,16 @@ export const SYNTHESIZED_THEATERS: TheaterConfig[] = [
     ticketing_provider: null,
   },
   {
+    slug: "enjoy-jazz",
+    name: "Enjoy Jazz",
+    address: "",
+    lat: 49.3865921,
+    lon: 8.6811425,
+    city: "heidelberg",
+    website_url: "https://enjoyjazz.de",
+    ticketing_provider: null,
+  },
+  {
     slug: "ernst-deutsch-theater",
     name: "Ernst Deutsch Theater",
     address: "",
@@ -720,6 +730,16 @@ export const SYNTHESIZED_THEATERS: TheaterConfig[] = [
     lon: 9.9616,
     city: "hamburg",
     website_url: "https://imperialtheater-webshop.comfortticket.de",
+    ticketing_provider: null,
+  },
+  {
+    slug: "institut-francais-frankfurt",
+    name: "Institut français Frankfurt",
+    address: "",
+    lat: 50.1208,
+    lon: 8.6595,
+    city: "frankfurt",
+    website_url: "https://www.institutfrancais.de",
     ticketing_provider: null,
   },
   {

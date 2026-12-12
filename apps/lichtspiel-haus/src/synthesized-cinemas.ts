@@ -345,6 +345,15 @@ export const SYNTHESIZED_CINEMAS: CinemaConfig[] = [
     website_url: "https://www.kinoheld.de",
   },
   {
+    slug: "saarlandmuseum",
+    name: "Saarlandmuseum",
+    address: "",
+    lat: 49.2303,
+    lon: 6.9984,
+    city: "saarbruecken",
+    website_url: "https://www.kulturbesitz.de",
+  },
+  {
     slug: "savoy-filmtheater",
     name: "Savoy Filmtheater",
     address: "",

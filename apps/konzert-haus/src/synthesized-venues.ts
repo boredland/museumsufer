@@ -203,6 +203,16 @@ export const SYNTHESIZED_VENUES: VenueConfig[] = [
     default_genre: "experimental",
   },
   {
+    slug: "bergisch-deja-vu",
+    name: "Déjà-vu",
+    address: "",
+    lat: 51.178,
+    lon: 7.193,
+    city: "remscheid",
+    website_url: "https://www.wuppertal-live.de",
+    default_genre: "experimental",
+  },
+  {
     slug: "bergisch-die-borse",
     name: "die börse",
     address: "",
@@ -723,6 +733,16 @@ export const SYNTHESIZED_VENUES: VenueConfig[] = [
     default_genre: "classical",
   },
   {
+    slug: "bergisch-st-joseph-ohligs",
+    name: "St. Joseph - Ohligs",
+    address: "",
+    lat: 51.171,
+    lon: 7.085,
+    city: "solingen",
+    website_url: "https://www.wuppertal-live.de",
+    default_genre: "classical",
+  },
+  {
     slug: "bergisch-st-maria-himmelfahrt-grafrath",
     name: "St. Mariä Himmelfahrt - Gräfrath",
     address: "",
@@ -860,7 +880,7 @@ export const SYNTHESIZED_VENUES: VenueConfig[] = [
     lon: 7.193,
     city: "remscheid",
     website_url: "https://www.wuppertal-live.de",
-    default_genre: "jazz",
+    default_genre: "world",
   },
   {
     slug: "bergisch-zentrum-emmaus",
@@ -890,7 +910,7 @@ export const SYNTHESIZED_VENUES: VenueConfig[] = [
     lon: 8.652,
     city: "darmstadt",
     website_url: "https://www.knabenschule.de",
-    default_genre: "classical",
+    default_genre: "jazz",
   },
   {
     slug: "caixaforum-valencia",
