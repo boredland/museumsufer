@@ -93,6 +93,15 @@ export const SYNTHESIZED_CINEMAS: CinemaConfig[] = [
     website_url: "https://www.wuppertal-live.de",
   },
   {
+    slug: "bergisch-zentrum-fur-film-und-medienkunst",
+    name: "Zentrum für Film- und Medienkunst",
+    address: "",
+    lat: 51.256,
+    lon: 7.15,
+    city: "wuppertal",
+    website_url: "https://www.wuppertal-live.de",
+  },
+  {
     slug: "blankeneser-kino",
     name: "Blankeneser Kino",
     address: "",

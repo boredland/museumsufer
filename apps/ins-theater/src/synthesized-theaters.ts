@@ -383,16 +383,6 @@ export const SYNTHESIZED_THEATERS: TheaterConfig[] = [
     ticketing_provider: null,
   },
   {
-    slug: "bergisch-schwimmoper",
-    name: "Schwimmoper",
-    address: "",
-    lat: 51.256,
-    lon: 7.15,
-    city: "wuppertal",
-    website_url: "https://www.wuppertal-live.de",
-    ticketing_provider: null,
-  },
-  {
     slug: "bergisch-taltontheater",
     name: "TalTonTHEATER",
     address: "",
@@ -839,7 +829,7 @@ export const SYNTHESIZED_THEATERS: TheaterConfig[] = [
     lat: 53.55,
     lon: 9.99,
     city: "hamburg",
-    website_url: "https://schauspielhaus.de",
+    website_url: "https://gwa-stpauli.de",
     ticketing_provider: null,
   },
   {
