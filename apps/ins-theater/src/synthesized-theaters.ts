@@ -143,6 +143,16 @@ export const SYNTHESIZED_THEATERS: TheaterConfig[] = [
     ticketing_provider: null,
   },
   {
+    slug: "bergisch-dance-events-tanzschule-mavius",
+    name: "dance & events Tanzschule Mavius",
+    address: "",
+    lat: 51.171,
+    lon: 7.085,
+    city: "solingen",
+    website_url: "https://www.wuppertal-live.de",
+    ticketing_provider: null,
+  },
+  {
     slug: "bergisch-die-borse",
     name: "die börse",
     address: "",
@@ -315,6 +325,16 @@ export const SYNTHESIZED_THEATERS: TheaterConfig[] = [
   {
     slug: "bergisch-loch",
     name: "Loch",
+    address: "",
+    lat: 51.256,
+    lon: 7.15,
+    city: "wuppertal",
+    website_url: "https://www.wuppertal-live.de",
+    ticketing_provider: null,
+  },
+  {
+    slug: "bergisch-luntenbecker-hohe",
+    name: "Lüntenbecker Höhe",
     address: "",
     lat: 51.256,
     lon: 7.15,
