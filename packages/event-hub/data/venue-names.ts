@@ -69,6 +69,7 @@ export const VENUE_NAMES: Readonly<Record<string, string>> = {
   "bergisch-bergische-universitat-asta-ebene-me-04": "Bergische Universität - AStA-Ebene - ME.04",
   "bergisch-bergische-universitat-campus-grifflenberg": "Bergische Universität - Campus Grifflenberg",
   "bergisch-bergische-universitat-universitatsbibliothek": "Bergische Universität - Universitätsbibliothek",
+  "bergisch-bergische-universitat-wuppertal-horsaal-33": "Bergische Universität Wuppertal - Hörsaal 33",
   "bergisch-bergische-vhs-barmen": "Bergische VHS – Barmen",
   "bergisch-bergische-vhs-elberfeld": "Bergische VHS - Elberfeld",
   "bergisch-bergische-vhs-solingen-mummstrasse": "Bergische VHS - Solingen - Mummstraße",
