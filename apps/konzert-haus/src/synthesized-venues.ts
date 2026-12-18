@@ -743,6 +743,16 @@ export const SYNTHESIZED_VENUES: VenueConfig[] = [
     default_genre: "experimental",
   },
   {
+    slug: "bergisch-wuppertal-diverse-orte",
+    name: "Wuppertal (diverse Orte)",
+    address: "",
+    lat: 51.256,
+    lon: 7.15,
+    city: "wuppertal",
+    website_url: "https://www.wuppertal-live.de",
+    default_genre: "jazz",
+  },
+  {
     slug: "bergisch-wuppertiger-instyle",
     name: "Wuppertiger Instyle",
     address: "",
