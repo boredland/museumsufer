@@ -738,6 +738,7 @@ export const GEOCODE_CACHE: Record<string, [number, number]> = {
   "wanderparkplatz kalmithöhenstraße|maikammer": [49.323926, 8.081715],
   "wanderparkplatz kalmit|maikammer": [49.323926, 8.081715],
   "wanderparkplatz ortsausgang|dernbach": [50.456539, 7.788509],
+  "warehouse wollmesheim|landau-wollmesheim": [49.181409, 8.086063],
   "wasgauhalle|kapellen-drusweiler": [49.104246, 8.032077],
   "wassergasse|annweiler am trifels": [49.162572, 7.926227],
   "wein- & sektgut immengarten hof|maikammer": [49.303623, 8.13616],
