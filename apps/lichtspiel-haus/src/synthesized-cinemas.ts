@@ -48,6 +48,15 @@ export const SYNTHESIZED_CINEMAS: CinemaConfig[] = [
     website_url: "https://www.wuppertal-live.de",
   },
   {
+    slug: "bergisch-hospizdienst-lebenszeiten-wuppertal",
+    name: "Hospizdienst Lebenszeiten Wuppertal",
+    address: "",
+    lat: 51.256,
+    lon: 7.15,
+    city: "wuppertal",
+    website_url: "https://www.wuppertal-live.de",
+  },
+  {
     slug: "bergisch-kubis-musik-cafe",
     name: "Kubis Musik-Café",
     address: "",
