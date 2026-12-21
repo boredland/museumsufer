@@ -7,9 +7,17 @@ export interface Env extends FeedbackEnv, PushEnv {
   VAPID_SUBJECT?: string;
 }
 
-export type Genre = "classical" | "jazz" | "sacred" | "world" | "experimental" | "chamber";
+export type Genre = "classical" | "jazz" | "sacred" | "world" | "experimental" | "chamber" | "pop";
 
-export const GENRES: readonly Genre[] = ["classical", "jazz", "sacred", "world", "experimental", "chamber"] as const;
+export const GENRES: readonly Genre[] = [
+  "classical",
+  "jazz",
+  "sacred",
+  "world",
+  "experimental",
+  "chamber",
+  "pop",
+] as const;
 
 export function parseGenre(value: string | undefined | null): Genre | null {
   if (!value) return null;

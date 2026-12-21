@@ -21,6 +21,16 @@ export interface VenueConfig {
   description?: string;
 }
 
+/** Clubs and arts centres whose rock and pop shows we list. Everywhere else those labels
+ *  are ignored: arena pop is out of scope, and some venues use them as a mere fallback. */
+export const ROCK_POP_VENUES: ReadonlySet<string> = new Set([
+  "schlachthof-wiesbaden",
+  "karlstorbahnhof",
+  "garage-saarbruecken",
+  "halle02",
+  "halbneun-theater",
+]);
+
 /** Hand-curated venue list. Combined with auto-generated SYNTHESIZED_VENUES
  *  (from scripts/scrape.ts) below to form the final VENUES export. */
 export const CURATED_VENUES: VenueConfig[] = [
@@ -355,6 +365,29 @@ export const CURATED_VENUES: VenueConfig[] = [
     wikidata: "Q1655234",
     description:
       "Festes Haus für freie Künste im Frankfurter Ostend, untergebracht in einer ehemaligen Tabakfabrik. Programmatisch nah an zeitgenössischem Tanz, Performance und Neuer Musik; Gastgeber von Ensemble-Modern-Reihen und Cresc Biennale.",
+  },
+  // ─── Rock & Pop ─────────────────────────────────────────────────
+  {
+    slug: "schlachthof-wiesbaden",
+    name: "Schlachthof Wiesbaden",
+    short_name: "Schlachthof",
+    address: "Murnaustraße 1, 65189 Wiesbaden",
+    lat: 50.0665,
+    lon: 8.2476,
+    city: "wiesbaden",
+    website_url: "https://schlachthof-wiesbaden.de",
+    default_genre: "pop",
+  },
+  {
+    slug: "karlstorbahnhof",
+    name: "Karlstorbahnhof Heidelberg",
+    short_name: "Karlstorbahnhof",
+    address: "Marlene-Dietrich-Platz 3, 69126 Heidelberg",
+    lat: 49.3958,
+    lon: 8.6918,
+    city: "heidelberg",
+    website_url: "https://www.karlstorbahnhof.de",
+    default_genre: "pop",
   },
   // ─── Hamburg ────────────────────────────────────────────────────
   {

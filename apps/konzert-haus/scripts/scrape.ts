@@ -8,7 +8,7 @@ import { todayIso } from "@museumsufer/core/date";
 import { fnv1aInt } from "@museumsufer/core/hash";
 import type { CanonicalEvent } from "@museumsufer/event-hub";
 import { cityFor, displayNameFor, EVENTS } from "@museumsufer/event-hub";
-import { CURATED_VENUES, type VenueConfig } from "../src/concert-config";
+import { CURATED_VENUES, ROCK_POP_VENUES, type VenueConfig } from "../src/concert-config";
 import { dedupEvents } from "../src/dedup";
 import { type Event, GENRES, type Genre, type ScrapeData } from "../src/types";
 
@@ -160,7 +160,11 @@ function pickGenre(ev: CanonicalEvent): Genre | null {
   let best: { genre: Genre; confidence: number } | null = null;
   for (const l of ev.labels) {
     if (!l.label.startsWith("music:") || l.confidence < MIN_GENRE_CONFIDENCE) continue;
-    const tail = l.label.slice("music:".length);
+    let tail = l.label.slice("music:".length);
+    if (tail === "rock" || tail === "pop") {
+      if (!ROCK_POP_VENUES.has(ev.source_slug)) continue;
+      tail = "pop";
+    }
     if (!(GENRES as readonly string[]).includes(tail)) continue;
     const genre = tail as Genre;
     if (!best || l.confidence > best.confidence) best = { genre, confidence: l.confidence };

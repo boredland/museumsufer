@@ -729,7 +729,7 @@ export const SYNTHESIZED_VENUES: VenueConfig[] = [
     lat: 49.409,
     lon: 8.689,
     city: "heidelberg",
-    website_url: "https://dai-heidelberg.reservix.de",
+    website_url: "https://dai-heidelberg.de",
     default_genre: "classical",
   },
   {
@@ -813,6 +813,16 @@ export const SYNTHESIZED_VENUES: VenueConfig[] = [
     default_genre: "classical",
   },
   {
+    slug: "garage-saarbruecken",
+    name: "Garage Saarbrücken",
+    address: "",
+    lat: 49.232,
+    lon: 6.995,
+    city: "saarbruecken",
+    website_url: "https://www.saarevent.com",
+    default_genre: "pop",
+  },
+  {
     slug: "hafen-2-offenbach",
     name: "Hafen 2 Offenbach",
     address: "",
@@ -823,6 +833,16 @@ export const SYNTHESIZED_VENUES: VenueConfig[] = [
     default_genre: "experimental",
   },
   {
+    slug: "halbneun-theater",
+    name: "halbNeun Theater",
+    address: "",
+    lat: 49.8674,
+    lon: 8.6474,
+    city: "darmstadt",
+    website_url: "https://halbneuntheater.de",
+    default_genre: "pop",
+  },
+  {
     slug: "halle02",
     name: "halle02",
     address: "",
@@ -830,7 +850,7 @@ export const SYNTHESIZED_VENUES: VenueConfig[] = [
     lon: 8.686,
     city: "heidelberg",
     website_url: "https://www.halle02.de",
-    default_genre: "jazz",
+    default_genre: "pop",
   },
   {
     slug: "hamburger-kammerspiele",
@@ -993,16 +1013,6 @@ export const SYNTHESIZED_VENUES: VenueConfig[] = [
     default_genre: "classical",
   },
   {
-    slug: "karlstorbahnhof",
-    name: "Karlstorbahnhof Heidelberg",
-    address: "",
-    lat: 49.3958,
-    lon: 8.6918,
-    city: "heidelberg",
-    website_url: "https://karlstorbahnhof.reservix.de",
-    default_genre: "classical",
-  },
-  {
     slug: "klabauter-theater",
     name: "Klabauter Theater",
     address: "",
@@ -1069,7 +1079,7 @@ export const SYNTHESIZED_VENUES: VenueConfig[] = [
     lat: 53.5528,
     lon: 10.0075,
     city: "hamburg",
-    website_url: "https://ohnsorgtheater.reservix.de",
+    website_url: "https://www.ohnsorg.de",
     default_genre: "classical",
   },
   {

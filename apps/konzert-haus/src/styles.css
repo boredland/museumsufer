@@ -36,6 +36,8 @@
   --steel-soft:   rgba(90, 102, 114, 0.10);
   --salon:        #3D6B4F;
   --salon-soft:   rgba(61, 107, 79, 0.10);
+  --neon:         #8A2F74;
+  --neon-soft:    rgba(138, 47, 116, 0.10);
 
   --serif: 'Cormorant Garamond', 'Garamond', 'Hoefler Text', ui-serif, Georgia, serif;
   --mono:  'DM Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
@@ -70,6 +72,8 @@
   --steel-soft:   rgba(143, 160, 176, 0.12);
   --salon:        #6BAF7E;
   --salon-soft:   rgba(107, 175, 126, 0.12);
+  --neon:         #D184C0;
+  --neon-soft:    rgba(209, 132, 192, 0.12);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -99,6 +103,8 @@
     --steel-soft:   rgba(143, 160, 176, 0.12);
     --salon:        #6BAF7E;
     --salon-soft:   rgba(107, 175, 126, 0.12);
+    --neon:         #D184C0;
+    --neon-soft:    rgba(209, 132, 192, 0.12);
   }
 }
 

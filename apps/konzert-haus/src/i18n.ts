@@ -27,6 +27,7 @@ export interface Translations {
   genreWorld: string;
   genreExperimental: string;
   genreChamber: string;
+  genrePop: string;
   dateStripLabel: string;
   todayProgrammeTitle: string;
   emptyTitle: string;
@@ -138,6 +139,7 @@ const de: Translations = {
   genreWorld: "Weltmusik",
   genreExperimental: "Neue Musik",
   genreChamber: "Kammermusik",
+  genrePop: "Rock & Pop",
   dateStripLabel: "Konzerttage",
   todayProgrammeTitle: "Heutige Konzerte",
   emptyTitle: "Heute keine Konzerte gemeldet.",
@@ -246,7 +248,7 @@ const de: Translations = {
     },
     {
       q: "Welche Genres werden abgedeckt?",
-      a: "Klassik, Jazz, Kammermusik, Kirchenmusik, Weltmusik und Neue Musik. Pop, Rock und Schlager bewusst nicht — dafür gibt es bessere Plattformen.",
+      a: "Klassik, Jazz, Kammermusik, Kirchenmusik, Weltmusik und Neue Musik. Dazu Rock und Pop aus Clubs und Kulturzentren wie Schlachthof Wiesbaden, Karlstorbahnhof oder Garage Saarbrücken — große Arenen und Schlager bewusst nicht, dafür gibt es bessere Plattformen.",
     },
     {
       q: "Was passiert mit Konzerten, die schon angefangen haben?",
@@ -273,6 +275,7 @@ const en: Translations = {
   genreWorld: "World music",
   genreExperimental: "New music",
   genreChamber: "Chamber",
+  genrePop: "Rock & pop",
   dateStripLabel: "Concert days",
   todayProgrammeTitle: "Tonight's concerts",
   emptyTitle: "No concerts announced today.",
@@ -380,7 +383,7 @@ const en: Translations = {
     },
     {
       q: "Which genres are covered?",
-      a: "Classical, jazz, chamber music, sacred music, world music and new/experimental music. Pop, rock and Schlager are deliberately out of scope — other platforms cover those better.",
+      a: "Classical, jazz, chamber music, sacred music, world music and new/experimental music. Plus rock and pop from clubs and arts centres such as Schlachthof Wiesbaden, Karlstorbahnhof or Garage Saarbrücken. Big arenas and Schlager are deliberately out of scope — other platforms cover those better.",
     },
     {
       q: "What happens to concerts that have already started?",
@@ -407,6 +410,7 @@ const fr: Translations = {
   genreWorld: "Musique du monde",
   genreExperimental: "Musique contemporaine",
   genreChamber: "Musique de chambre",
+  genrePop: "Rock et pop",
   dateStripLabel: "Jours de concert",
   todayProgrammeTitle: "Concerts de ce soir",
   emptyTitle: "Aucun concert annoncé aujourd'hui.",
@@ -515,7 +519,7 @@ const fr: Translations = {
     },
     {
       q: "Quels genres sont couverts ?",
-      a: "Classique, jazz, musique de chambre, musique sacrée, musiques du monde et musique contemporaine. Pop, rock et Schlager sont volontairement exclus — d'autres plateformes les couvrent mieux.",
+      a: "Classique, jazz, musique de chambre, musique sacrée, musiques du monde et musique contemporaine. S'y ajoutent le rock et la pop des clubs et centres culturels comme le Schlachthof Wiesbaden, le Karlstorbahnhof ou la Garage Saarbrücken. Les grandes salles et le Schlager sont volontairement exclus — d'autres plateformes les couvrent mieux.",
     },
     {
       q: "Et les concerts déjà commencés ?",
@@ -542,6 +546,7 @@ const es: Translations = {
   genreWorld: "Músicas del mundo",
   genreExperimental: "Música contemporánea",
   genreChamber: "Música de cámara",
+  genrePop: "Rock y pop",
   dateStripLabel: "Días de conciertos",
   todayProgrammeTitle: "Conciertos de esta noche",
   emptyTitle: "Hoy no hay conciertos anunciados.",
@@ -651,7 +656,7 @@ const es: Translations = {
     },
     {
       q: "¿Qué géneros se incluyen?",
-      a: "Música clásica, jazz, música de cámara, música sacra, músicas del mundo y música contemporánea o experimental. El pop, el rock y el Schlager quedan fuera a propósito: otras plataformas los cubren mejor.",
+      a: "Música clásica, jazz, música de cámara, música sacra, músicas del mundo y música contemporánea o experimental. También rock y pop de clubes y centros culturales como Schlachthof Wiesbaden, Karlstorbahnhof o Garage Saarbrücken. Los grandes pabellones y el Schlager quedan fuera a propósito: otras plataformas los cubren mejor.",
     },
     {
       q: "¿Qué pasa con los conciertos que ya han empezado?",

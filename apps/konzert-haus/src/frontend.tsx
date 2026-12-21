@@ -66,6 +66,8 @@ export function genreLabel(g: Genre, tr: Translations): string {
       return tr.genreExperimental;
     case "chamber":
       return tr.genreChamber;
+    case "pop":
+      return tr.genrePop;
   }
 }
 
@@ -73,7 +75,7 @@ export function genreLabel(g: Genre, tr: Translations): string {
 // sub-page navigation -- see lichtspiel-haus for the full rationale.
 const langSuffix = (locale: Locale, separator: "?" | "&" = "?") => `${separator}lang=${locale}`;
 
-const GENRE_ORDER: Genre[] = ["classical", "jazz", "chamber", "sacred", "world", "experimental"];
+const GENRE_ORDER: Genre[] = ["classical", "jazz", "chamber", "sacred", "world", "experimental", "pop"];
 
 const GENRE_COLOR_VAR: Record<Genre, string> = {
   classical: "var(--velvet)",
@@ -82,6 +84,7 @@ const GENRE_COLOR_VAR: Record<Genre, string> = {
   world: "var(--terra)",
   experimental: "var(--steel)",
   chamber: "var(--salon)",
+  pop: "var(--neon)",
 };
 
 interface PageProps {
@@ -89,6 +92,7 @@ interface PageProps {
   today: string;
   events: DayEvent[];
   dateStrip: DateWithCount[];
+  genres: ReadonlySet<Genre>;
   city: string;
   genre?: Genre | null;
   locale: Locale;
@@ -209,11 +213,13 @@ export function Masthead({
 function GenreFilter({
   date,
   active,
+  genres,
   tr,
   locale,
 }: {
   date: string;
   active?: Genre | null;
+  genres: ReadonlySet<Genre>;
   tr: Translations;
   locale: Locale;
 }) {
@@ -231,7 +237,7 @@ function GenreFilter({
       >
         {tr.genreAll}
       </a>
-      {GENRE_ORDER.map((g) => {
+      {GENRE_ORDER.filter((g) => genres.has(g) || g === active).map((g) => {
         const href = `/tag/${date}?genre=${g}${langAmp}`;
         return (
           <a
@@ -1116,7 +1122,7 @@ export function renderProgrammePartial(
 }
 
 export function renderPage(props: PageProps): HtmlEscapedString {
-  const { date, today, events, dateStrip, genre, locale, tr, turnstileSiteKey, city } = props;
+  const { date, today, events, dateStrip, genres, genre, locale, tr, turnstileSiteKey, city } = props;
   const appUrl = cityUrl("konzert.haus", city);
   const niceDate = niceDateFor(date, locale);
   const currentPath = genre ? `/tag/${date}?genre=${genre}` : `/tag/${date}`;
@@ -1160,7 +1166,7 @@ export function renderPage(props: PageProps): HtmlEscapedString {
         <body>
           <Grain />
           <Masthead tr={tr} locale={locale} currentPath={currentPath} city={city} />
-          <GenreFilter date={date} active={genre} tr={tr} locale={locale} />
+          <GenreFilter date={date} active={genre} genres={genres} tr={tr} locale={locale} />
           <DateStrip strip={dateStrip} active={date} today={today} tr={tr} locale={locale} />
           <DigestCue tr={tr} locale={locale} />
           <AskAi date={date} tr={tr} locale={locale} />

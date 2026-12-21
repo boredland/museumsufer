@@ -2,7 +2,7 @@ import { dateOffset, dispatchDigest, scheduleForNow, securityHeaders, todayIso }
 import { cityMiddleware } from "@museumsufer/core/city-routing";
 import { hostKeyedCache } from "@museumsufer/core/host-cache";
 import { type Context, Hono } from "hono";
-import { getDatesWithEvents, getEventsForDate } from "./db";
+import { getDatesWithEvents, getEventsForDate, getGenresForCity } from "./db";
 import { DIGEST } from "./digest";
 import { renderPage, renderProgrammePartial } from "./frontend";
 import { detectLocale, getTranslations, localizeTranslations } from "./i18n";
@@ -107,6 +107,7 @@ function renderHome(c: Context<AppEnv>, date: string) {
       today,
       events,
       dateStrip,
+      genres: getGenresForCity(city),
       city,
       genre,
       locale,

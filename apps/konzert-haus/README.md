@@ -1,6 +1,6 @@
 # konzert.haus
 
-Cloudflare Worker that aggregates concerts across Frankfurt and the Rhein-Main region — classical, jazz, sacred, world, experimental, chamber. No pop, no rock.
+Cloudflare Worker that aggregates concerts across Frankfurt and the Rhein-Main region — classical, jazz, sacred, world, experimental, chamber. Rock and pop only from the clubs and arts centres in `ROCK_POP_VENUES` (`src/concert-config.ts`).
 
 **Live:** [frankfurt.konzert.haus](https://frankfurt.konzert.haus)
 

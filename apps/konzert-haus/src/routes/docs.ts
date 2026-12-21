@@ -10,7 +10,7 @@ const spec = {
   info: {
     title: "konzert.haus API",
     description:
-      "Public API for concert events. Each city has its own subdomain (<city>.konzert.haus) and every endpoint defaults to the city of the host you call. Classical, jazz, sacred, world, experimental and chamber music — no pop or rock. Underlying data refreshes hourly via a GitHub Action.",
+      "Public API for concert events. Each city has its own subdomain (<city>.konzert.haus) and every endpoint defaults to the city of the host you call. Classical, jazz, sacred, world, experimental and chamber music, plus rock and pop from clubs and arts centres. Underlying data refreshes hourly via a GitHub Action.",
     version: "1.0.0",
     contact: { url: "https://github.com/boredland/museumsufer" },
     license: { name: "MIT", url: "https://github.com/boredland/museumsufer/blob/main/LICENSE" },

@@ -37,6 +37,8 @@ const SERVED_CITIES_BY_VENUE: Record<string, readonly string[]> = Object.fromEnt
   VENUES.map((v) => [v.slug, citiesFor(v.lat, v.lon)]),
 );
 
+const GENRES_BY_CITY = new Map<string, ReadonlySet<Genre>>();
+
 const EVENTS_BY_DATE = (() => {
   const map = new Map<string, Event[]>();
   for (const e of SCRAPE_DATA.events) {
@@ -108,6 +110,19 @@ export function getEventsInRange(from: string, to: string, filter?: EventFilter)
       a.venue.name.localeCompare(b.venue.name) ||
       a.title.localeCompare(b.title),
   );
+}
+
+/** Genres with at least one event in the city, so the filter offers no dead ends
+ *  (rock & pop comes from a handful of venues, none of them in Frankfurt). */
+export function getGenresForCity(city: string): ReadonlySet<Genre> {
+  let genres = GENRES_BY_CITY.get(city);
+  if (!genres) {
+    genres = new Set(
+      SCRAPE_DATA.events.filter((e) => SERVED_CITIES_BY_VENUE[e.venue_slug]?.includes(city)).map((e) => e.genre),
+    );
+    GENRES_BY_CITY.set(city, genres);
+  }
+  return genres;
 }
 
 export function getEventById(id: number): DayEvent | null {

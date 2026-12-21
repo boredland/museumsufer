@@ -68,8 +68,8 @@ function llmsFor(city: string): string {
   const venueCount = VENUES.filter((v) => coordServesCity(v.lat, v.lon, city)).length;
   const intro = localizeCityText(
     contentLocale === "es"
-      ? `Conciertos en Fráncfort del Meno y alrededores — fechas agregadas de ${venueCount} salas. Clásica, jazz, música de cámara, música sacra, músicas del mundo y contemporánea. Sin pop ni rock.`
-      : `Konzerte in Frankfurt und Umgebung — aggregierte Termine aus ${venueCount} Spielorten. Klassik, Jazz, Kammermusik, Kirchenmusik, Weltmusik und Neue Musik. Kein Pop, kein Rock.`,
+      ? `Conciertos en Fráncfort del Meno y alrededores — fechas agregadas de ${venueCount} salas. Clásica, jazz, música de cámara, música sacra, músicas del mundo y contemporánea. Rock y pop solo de clubes y centros culturales.`
+      : `Konzerte in Frankfurt und Umgebung — aggregierte Termine aus ${venueCount} Spielorten. Klassik, Jazz, Kammermusik, Kirchenmusik, Weltmusik und Neue Musik. Rock und Pop nur aus Clubs und Kulturzentren.`,
     city,
     contentLocale,
   );
@@ -109,7 +109,7 @@ GET /genre/{slug}/feed.ics — single genre
 ## Notes
 
 - Content is in ${contentLocale === "es" ? "Spanish" : "German"}. Dates: ISO 8601 (YYYY-MM-DD); times: HH:MM ${timeZone}.
-- Genres: classical, jazz, sacred, world, experimental, chamber.
+- Genres: classical, jazz, sacred, world, experimental, chamber, pop (rock and pop from clubs and arts centres).
 - Data refreshes hourly via a GitHub Action.
 `;
   llmsCache.set(city, txt);
