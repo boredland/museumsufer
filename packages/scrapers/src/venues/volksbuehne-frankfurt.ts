@@ -4,6 +4,8 @@ import { resolveStageLabels } from "./_stage-labels";
 
 const BASE = "https://volksbuehne.net";
 const PROGRAMM_URL = `${BASE}/programm/`;
+/** The host takes several seconds per page; one after the other, the ~15 detail pages run into the hub's 90 s limit. */
+const DETAIL_CONCURRENCY = 4;
 const UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36";
 
 /**
@@ -38,14 +40,10 @@ export async function scrapeVolksbuehneFrankfurt(): Promise<VenueScrapeResult> {
   const seen = new Set<string>();
   const today = todayIso();
 
-  for (const stub of showStubs) {
-    let detailHtml: string;
-    try {
-      detailHtml = await fetchHtml(`${BASE}/programm/${stub.slug}?base=aktuell`);
-    } catch (err) {
-      console.warn(`volksbuehne-frankfurt detail fetch failed for ${stub.slug}:`, err);
-      continue;
-    }
+  const details = await fetchDetails(showStubs);
+  for (const [i, stub] of showStubs.entries()) {
+    const detailHtml = details[i];
+    if (detailHtml === null) continue;
 
     for (const e of parseEvents(detailHtml)) {
       if (e.date < today) continue;
@@ -73,6 +71,27 @@ export async function scrapeVolksbuehneFrankfurt(): Promise<VenueScrapeResult> {
   return { source_slug: "volksbuehne-frankfurt", display_name: "Volksbühne im Großen Hirschgraben", events };
 }
 
+/** Detail pages in listing order; null where the fetch failed. */
+async function fetchDetails(stubs: ShowStub[]): Promise<Array<string | null>> {
+  const out: Array<string | null> = stubs.map(() => null);
+  let next = 0;
+  const worker = async () => {
+    while (next < stubs.length) {
+      const i = next++;
+      try {
+        out[i] = await fetchHtml(`${BASE}/programm/${stubs[i].slug}?base=aktuell`);
+      } catch (err) {
+        console.warn(`volksbuehne-frankfurt detail fetch failed for ${stubs[i].slug}:`, err);
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(DETAIL_CONCURRENCY, stubs.length) }, worker));
+  if (stubs.length > 0 && out.every((html) => html === null)) {
+    throw new Error(`volksbuehne-frankfurt: all ${stubs.length} detail pages failed`);
+  }
+  return out;
+}
+
 async function fetchHtml(url: string): Promise<string> {
   const res = await fetch(url, {
     headers: { "User-Agent": UA, "Accept-Language": "de-DE,de;q=0.9" },
@@ -92,7 +111,8 @@ function parseListing(html: string): ShowStub[] {
     );
     if (!linkMatch) continue;
     const slug = linkMatch[1];
-    const fullTitle = decodeEntities(linkMatch[2]);
+    // The title attribute carries escaped markup ("»Ei Kall!«<br />. …").
+    const fullTitle = stripHtml(decodeEntities(linkMatch[2])).replace(/\s+/g, " ").trim();
     const [titleHead, ...titleTailParts] = fullTitle.split(/\s*\.\s*/);
     const title = titleHead?.trim() || fullTitle;
     const subtitleRaw = titleTailParts.join(". ").trim();

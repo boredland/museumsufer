@@ -45,11 +45,12 @@ export function clean(html: string): string {
   return decodeEntities(stripHtml(html)).replace(/\s+/g, " ").trim();
 }
 
-/** `proxy` is for hosts whose TLS chain fails from CI (cac.es); everything else fetches directly. */
+/** `proxy` is for hosts whose TLS chain fails from CI (cac.es); everything else fetches directly.
+ *  No own `signal`: the hub sets the deadline, and it only retries a timed-out request through
+ *  the fetch proxy when the caller did not bring its own (these hosts stall on CI's IPs). */
 export async function fetchText(url: string, proxy: ProxyConfig | null = null): Promise<string> {
   const res = await proxyFetch(url, proxy, {
     headers: { "User-Agent": UA, "Accept-Language": "es-ES,es;q=0.9" },
-    signal: AbortSignal.timeout(30_000),
   });
   if (!res.ok) throw new Error(`${url}: ${res.status}`);
   return res.text();
@@ -80,7 +81,10 @@ const EVENT_RULES: Array<[RegExp, string]> = [
   [/taller|workshop|obrador/i, "museum:workshop"],
   [/concierto|concert|m[uú]sica|m[uú]sic|jazz|recital|\bcor\b|coral/i, "museum:konzert"],
   [/\bcine(?:ma|s)?\b|pel[·.]?l[ií]cula|proyecci|projecci|documental|filmoteca/i, "museum:film"],
-  [/conferencia|confer[eè]ncia|charla|xerrada|conversa|\bpresentaci|\bcurso|\bcurs\b|jornada|seminario|mesa redonda|di[aà]leg|divulgativ/i, "museum:vortrag"],
+  [
+    /conferencia|confer[eè]ncia|charla|xerrada|conversa|\bpresentaci|\bcurso|\bcurs\b|jornada|seminario|mesa redonda|di[aà]leg|divulgativ/i,
+    "museum:vortrag",
+  ],
   [/infantil|familiar|famil[ií]a|cuentacuentos|contacontes|ni[ñn]os|xiquets|escolar|beb[eé]s/i, "museum:familie"],
 ];
 
@@ -150,7 +154,9 @@ function parseSpan(text: string, today: string): DateSpan | null {
 
 /** dd.mm.yyyy or dd/mm/yyyy occurrences, in document order. */
 export function numericDates(text: string): string[] {
-  return [...text.matchAll(/\b(\d{1,2})[./](\d{1,2})[./](\d{4})\b/g)].map(([, d, m, y]) => iso(y, m.padStart(2, "0"), d));
+  return [...text.matchAll(/\b(\d{1,2})[./](\d{1,2})[./](\d{4})\b/g)].map(([, d, m, y]) =>
+    iso(y, m.padStart(2, "0"), d),
+  );
 }
 
 export function addDaysIso(date: string, days: number): string {

@@ -35,16 +35,14 @@ export interface ComfortTicketScrapeOptions {
 }
 
 export async function scrapeComfortTicketVenue(opts: ComfortTicketScrapeOptions): Promise<VenueScrapeResult> {
-  const url = `https://${opts.host}/de/spielplan`;
-  const res = await fetch(url, { headers: COMFORTTICKET_HEADERS });
-  if (!res.ok) throw new Error(`comfortticket fetch failed: ${res.status} for ${opts.sourceSlug}`);
-  const html = await res.text();
+  const pages = await fetchSpielplan(opts);
+  const html = pages[0];
 
   const today = todayIso();
   const events: CanonicalScrapedEvent[] = [];
   const seen = new Set<string>();
 
-  const matches = [...html.matchAll(ITEM_RE)];
+  const matches = pages.flatMap((page) => [...page.matchAll(ITEM_RE)]);
 
   // If no direct performance matches, check for productions
   if (matches.length === 0) {
@@ -139,6 +137,62 @@ export async function scrapeComfortTicketVenue(opts: ComfortTicketScrapeOptions)
   }
 
   return { source_slug: opts.sourceSlug, display_name: opts.displayName, events };
+}
+
+/** Bounds a runaway pager; the Stäitsch shop had 12 pages for all its houses in Dec 2026. */
+const MAX_PAGES = 30;
+const LOCATION_OPTION_RE = /<input\s+data-type="locations"[^>]*\bname="([^"]+)"/g;
+const LAST_PAGE_RE = /<button\s+class="page[^"]*"\s+data-page="(\d+)"/g;
+const ACTIVE_PAGE_RE = /<button\s+class="page active"[^>]*>\s*(\d+)/;
+
+/**
+ * All pages of the shop's /de/spielplan. Bigger shops cut it at 24 rows and
+ * keep page and filter in the server session: the page buttons POST to
+ * `/setFilterData/RingletIndexFilterKey` and reload. With a `venueFilter` the
+ * house is selected there too, so only its own pages are fetched.
+ */
+async function fetchSpielplan(opts: ComfortTicketScrapeOptions): Promise<string[]> {
+  const base = `https://${opts.host}`;
+  const cookies = new Map<string, string>();
+  const request = async (path: string, init: RequestInit = {}): Promise<Response> => {
+    const cookie = [...cookies].map(([k, v]) => `${k}=${v}`).join("; ");
+    const res = await fetch(`${base}${path}`, {
+      ...init,
+      headers: { ...COMFORTTICKET_HEADERS, ...(cookie ? { Cookie: cookie } : {}), ...(init.headers as object) },
+    });
+    if (!res.ok) throw new Error(`comfortticket fetch failed: ${res.status} for ${opts.sourceSlug}`);
+    for (const line of (res.headers as Headers & { getSetCookie(): string[] }).getSetCookie()) {
+      const [, name, value] = line.match(/^([^=;]+)=([^;]*)/) ?? [];
+      if (name) cookies.set(name, value);
+    }
+    return res;
+  };
+  const lastPage = (html: string) => Math.max(1, ...[...html.matchAll(LAST_PAGE_RE)].map((m) => Number(m[1])));
+
+  const first = await (await request("/de/spielplan")).text();
+  if (lastPage(first) === 1) return [first];
+
+  const venue = opts.venueFilter;
+  const locations = venue
+    ? [...first.matchAll(LOCATION_OPTION_RE)].map((m) => decodeEntities(m[1])).filter((name) => name.startsWith(venue))
+    : [];
+  // The filter offers every house with dates on sale, so an absent one has none.
+  if (venue && locations.length === 0) return [first];
+
+  const pages: string[] = [];
+  for (let page = 1, last = 1; page <= Math.min(last, MAX_PAGES); page++) {
+    await request("/setFilterData/RingletIndexFilterKey", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Requested-With": "XMLHttpRequest" },
+      body: JSON.stringify({ months: [], locations, events: [], queryText: "", sortBy: "0", activePage: page }),
+    });
+    const html = await (await request("/de/spielplan")).text();
+    last = Math.max(last, lastPage(html));
+    const active = Number(html.match(ACTIVE_PAGE_RE)?.[1] ?? 1);
+    if (active !== page) throw new Error(`comfortticket: asked for page ${page}, got ${active} for ${opts.sourceSlug}`);
+    pages.push(html);
+  }
+  return pages;
 }
 
 function parsePrice(raw: string | undefined): number | null {

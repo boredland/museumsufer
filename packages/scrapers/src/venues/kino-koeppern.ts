@@ -9,14 +9,16 @@ const FILM_RE = /<article class="film">([\s\S]*?)<\/article>/g;
 const TITLE_RE = /<h3>([^<]+)<\/h3>/;
 const POSTER_RE = /<img class=\s*film-poster[^>]+src="([^"]+)"/;
 const POSTER_LINK_RE = /<a[^>]+class="poster-link"[^>]+href="([^"]+)"/;
-const SHOWTIME_RE = /<li>\s*([A-Za-zäöüÄÖÜ]{2,3})\.?\s*(\d{1,2})\.(\d{1,2})\.?,?\s*(\d{1,2}):(\d{2})\s*Uhr\s*<\/li>/g;
+const SHOWTIME_RE =
+  /<li>\s*([A-Za-zäöüÄÖÜ]{2,3})\.?\s*(\d{1,2})\.(\d{1,2})\.?,?\s*(\d{1,2})[:.](\d{2})\s*Uhr\b[^<]*<\/li>/g;
 const RUNTIME_RE = /Laufzeit:\s*(\d+)\s*Min/;
 
 /**
  * Family-run traditional Programmkino in Friedrichsdorf-Köppern. Homepage
  * renders each film as <article class="film"> with a <ul class="playtime">
  * listing every screening. Year is missing from the German shorthand
- * dates — we infer from today.
+ * dates — we infer from today. Times come as "20:00 Uhr" or "16.45 Uhr", and a
+ * note may follow ("…, im Anschluß Gespräch mit dem Regisseur").
  */
 export async function scrapeKinoKoeppern(): Promise<VenueScrapeResult> {
   const today = todayIso();

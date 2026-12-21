@@ -413,7 +413,7 @@ export const MUSEUMS: Record<string, MuseumConfig> = {
     lng: 8.659,
     rmvStopLid: "A=1@O=Frankfurt (Main) Hohenstaufenstraße@X=8657655@Y=50110826@U=80@L=3001938@",
     exhibitionUrl: "https://www.schirn.de/ausstellung/",
-    eventApi: { type: "schirn", endpoint: "https://www.schirn.de/de/veranstaltungen/" },
+    eventApi: { type: "schirn", endpoint: "https://www.schirn.de/programm/" },
     exhibitionApi: { type: "schirn", endpoint: "https://www.schirn.de/programm/" },
   },
   "schirn-in-bockenheim": {

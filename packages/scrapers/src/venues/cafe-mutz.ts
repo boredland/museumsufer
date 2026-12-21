@@ -10,9 +10,10 @@ import type { CanonicalScrapedEvent, ScrapedLabel, VenueScrapeResult } from "../
  * emit each post with a `music:*`, `film:*` or `talk:*` label and let the
  * downstream apps pick.
  *
- * Since the autumn 2026 programme the date leads the post title without a
- * year — "Mi, 30. Sept – FilmClub »Gelbe Briefe«", "Mi + Do, 4. u. 5. Nov:
- * Anna Liebst singt" — and the body only carries "Beginn: 19 Uhr". Earlier
+ * Since the autumn 2026 programme the date leads the post title, as
+ * "Mi, 30. Sept – FilmClub »Gelbe Briefe«", "Mi + Do, 4. u. 5. Nov: Anna
+ * Liebst singt", with a year ("Do, 14. Jan 2027: …") or fully numeric
+ * ("14.02.2027: …"), and the body only carries "Beginn: 19 Uhr". Earlier
  * posts opened the body with a numeric date line ("Mi, 17.06.2026 – 19:30
  * Uhr", "Doppelkonzert am 24. und 25.06.2026"), still read as the fallback.
  */
@@ -26,9 +27,11 @@ const DATE_RE = /(\d{1,2})\.(\d{1,2})\.(\d{4})/;
 // the trailing month + year. Captures the bare day list and the full date.
 const MULTI_DAY_RE = /((?:\d{1,2}\.\s*(?:und|,|&|\/|\bbis\b)\s*)+)(\d{1,2})\.(\d{1,2})\.(\d{4})/i;
 const TIME_RE = /(\d{1,2})[:.](\d{2})\s*Uhr/;
-/** Title prefix: weekday(s), then "30. Sept" / "4. u. 5. Nov", then "–" or ":". */
+/** Title prefix: weekday(s), then "30. Sept" / "4. u. 5. Nov" / "14. Jan 2027", then "–" or ":". */
 const TITLE_DATE_RE =
-  /^[A-Za-z]{2}(?:\s*[+&]\s*[A-Za-z]{2})?,\s*((?:\d{1,2}\.\s*(?:u\.|und|&|,)?\s*)+)([A-Za-zä]{3,})\.?\s*[–:-]\s*/;
+  /^[A-Za-z]{2}(?:\s*[+&]\s*[A-Za-z]{2})?,\s*((?:\d{1,2}\.\s*(?:u\.|und|&|,)?\s*)+)([A-Za-zä]{3,})\.?\s*(\d{4})?\s*[–:-]\s*/;
+/** "14.02.2027: …", weekday optional. */
+const TITLE_NUMERIC_DATE_RE = /^(?:[A-Za-z]{2},\s*)?(\d{1,2})\.(\d{1,2})\.(\d{4})\s*[–:-]\s*/;
 /** "Beginn: 19 Uhr" / "Beginn: 19:30 Uhr". */
 const BEGIN_RE = /Beginn:?\s*(\d{1,2})(?:[:.](\d{2}))?\s*Uhr/;
 const MONTH_PREFIX: Record<string, string> = {
@@ -109,15 +112,20 @@ export async function scrapeCafeMutz(): Promise<VenueScrapeResult> {
   return { source_slug: "cafe-mutz", display_name: "Café Mutz", events };
 }
 
-/** Dates from a "Mi, 30. Sept – …" title. The title has no year: the event
- *  is taken to fall within the next ~10 months, so a month more than two
- *  months behind today rolls into next year. */
+/** Dates from a "Mi, 30. Sept – …" or "14.02.2027: …" title. Without a year
+ *  the event is taken to fall within the next ~10 months, so a month more than
+ *  two months behind today rolls into next year. */
 function parseTitleDates(title: string, today: string): { dates: string[]; prefixLength: number } | null {
+  const numeric = TITLE_NUMERIC_DATE_RE.exec(title);
+  if (numeric) {
+    const [prefix, d, mo, y] = numeric;
+    return { dates: [`${y}-${mo.padStart(2, "0")}-${d.padStart(2, "0")}`], prefixLength: prefix.length };
+  }
   const m = TITLE_DATE_RE.exec(title);
   const month = m ? MONTH_PREFIX[m[2].slice(0, 3).toLowerCase()] : undefined;
   if (!m || !month) return null;
   const thisYear = Number(today.slice(0, 4));
-  const year = Number(month) < Number(today.slice(5, 7)) - 2 ? thisYear + 1 : thisYear;
+  const year = m[3] ?? (Number(month) < Number(today.slice(5, 7)) - 2 ? thisYear + 1 : thisYear);
   const days = [...new Set(m[1].match(/\d{1,2}/g) ?? [])];
   return { dates: days.map((d) => `${year}-${month}-${d.padStart(2, "0")}`), prefixLength: m[0].length };
 }

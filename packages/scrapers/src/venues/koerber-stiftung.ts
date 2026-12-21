@@ -6,111 +6,70 @@ import type { CanonicalScrapedEvent, VenueScrapeResult } from "../types";
 const BASE = "https://koerber-stiftung.de";
 const UA = "museumsufer event-hub crawler / contact: jonas@bgdlabs.com";
 
+const PAGE_SIZE = 50;
+
 interface SearchResponse {
-  results?: Array<{
-    group: string;
-    items: Array<{
-      id: number;
-      html: string;
-    }>;
-  }>;
+  results?: {
+    items?: Array<{ id: number; html: string }>;
+    total?: number;
+  };
 }
 
+/**
+ * Körber-Stiftung — `/search/events/` is the endpoint behind the filter on
+ * /veranstaltungen/: upcoming events only, in date order, each as a rendered
+ * `<li class="eventlist_item">`. (The site-wide `/search/?group=event` ranks
+ * by relevance across all years, so its first page can be entirely past.)
+ */
 export async function scrapeKoerberStiftung(): Promise<VenueScrapeResult> {
   const today = todayIso();
   const events: CanonicalScrapedEvent[] = [];
   const seen = new Set<string>();
 
-  let start = 0;
-  const limit = 4;
-  let keepGoing = true;
-
-  // 1. Paginate through search results until we hit past events
-  while (keepGoing) {
-    const searchUrl = `${BASE}/search/?group=event&q=K%C3%B6rber&limit=${limit}&start=${start}`;
-    const res = await fetch(searchUrl, {
-      headers: {
-        "User-Agent": UA,
-        "X-Requested-With": "XMLHttpRequest",
-      },
+  // 1. Page through the upcoming events
+  for (let start = 0; ; start += PAGE_SIZE) {
+    const res = await fetch(`${BASE}/search/events/?limit=${PAGE_SIZE}&start=${start}`, {
+      headers: { "User-Agent": UA, "X-Requested-With": "XMLHttpRequest" },
     });
+    if (!res.ok) throw new Error(`koerber-stiftung search failed at start=${start}: ${res.status}`);
 
-    if (!res.ok) {
-      throw new Error(`koerber-stiftung search failed at start=${start}: ${res.status}`);
-    }
+    const { results } = (await res.json()) as SearchResponse;
+    if (!results?.items) throw new Error("koerber-stiftung: search response without results.items");
 
-    const json = (await res.json()) as SearchResponse;
-    const eventGroup = json.results?.find((g) => g.group === "event");
-    if (!eventGroup?.items || eventGroup.items.length === 0) {
-      break;
-    }
-
-    let pageHasFutureEvent = false;
-
-    for (const item of eventGroup.items) {
-      const html = item.html;
-
-      // Extract href
-      const hrefMatch = html.match(/href="([^"]+)"/);
-      if (!hrefMatch) continue;
-      const detailPath = hrefMatch[1];
-      const detailUrl = detailPath.startsWith("http") ? detailPath : `${BASE}${detailPath}`;
-
-      // Unique check
-      const eventId = `koerber-${item.id}`;
+    for (const { id, html } of results.items) {
+      const eventId = `koerber-${id}`;
       if (seen.has(eventId)) continue;
       seen.add(eventId);
 
-      // Extract datetime
-      const datetimeMatch = html.match(/datetime="([^"]+)"/);
-      if (!datetimeMatch) continue;
-      const datetime = datetimeMatch[1];
-      const date = datetime.split("T")[0];
+      const href = html.match(/href="([^"]+)"/)?.[1];
+      const datetime = html.match(/datetime="([^"]+)"/)?.[1];
+      const title = stripHtml(
+        decodeEntities(html.match(/<h2[^>]*eventlist_item_title[^>]*>([\s\S]*?)<\/h2>/)?.[1] ?? ""),
+      ).trim();
+      if (!href || !datetime || !title) throw new Error(`koerber-stiftung: item ${id} without link, date or title`);
 
-      if (date < today) {
-        // Since list is descending, once we hit past event, we stop paginating.
-        continue;
-      }
-
-      pageHasFutureEvent = true;
-
-      // Extract title
-      const titleMatch = html.match(/<h4[^>]*>([\s\S]*?)<\/h4>/);
-      const title = titleMatch ? stripHtml(decodeEntities(titleMatch[1])).trim() : "Körber-Stiftung Veranstaltung";
-
-      // Extract time
-      const time = datetime.includes("T") ? datetime.split("T")[1].substring(0, 5) : null;
-
-      // Extract teaser image
-      const imgMatch = html.match(/src="([^"]+)"/);
-      const imageUrl = imgMatch ? (imgMatch[1].startsWith("http") ? imgMatch[1] : `${BASE}${imgMatch[1]}`) : null;
-
-      // Extract location name if available
-      const locMatch = html.match(/class="eventteaser_content_meta_location"[^>]*title="Ort:\s*([^"]+)"/);
-      const rawCategory = locMatch ? locMatch[1].trim() : null;
+      const [date, clock] = datetime.split("T");
+      if (date < today) continue;
+      const detailUrl = new URL(href, BASE).href;
+      const image = html.match(/<img[^>]*\bsrc="([^"]+)"/)?.[1];
 
       events.push({
         source_event_id: eventId,
         title,
         description: null, // Filled below
         date,
-        time,
+        time: clock ? clock.slice(0, 5) : null,
         end_date: null,
         end_time: null,
         detail_url: detailUrl,
         ticket_url: detailUrl,
-        image_url: imageUrl,
-        raw_category: rawCategory,
+        image_url: image ? new URL(image, BASE).href : null,
+        raw_category: html.match(/title="Ort:\s*([^"]+)"/)?.[1].trim() ?? null,
         labels: [],
       });
     }
 
-    if (!pageHasFutureEvent) {
-      // If none of the events on this page are in the future, stop paginating
-      keepGoing = false;
-    } else {
-      start += limit;
-    }
+    if (results.items.length === 0 || start + PAGE_SIZE >= (results.total ?? 0)) break;
   }
 
   // 2. Fetch detail pages of future events to extract descriptions and coordinates

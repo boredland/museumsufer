@@ -11,7 +11,19 @@ const LAT = 39.471;
 const LON = -0.3763;
 
 const MONTHS: Record<string, number> = {
-  ene: 1, feb: 2, mar: 3, abr: 4, may: 5, jun: 6, jul: 7, ago: 8, sep: 9, set: 9, oct: 10, nov: 11, dic: 12,
+  ene: 1,
+  feb: 2,
+  mar: 3,
+  abr: 4,
+  may: 5,
+  jun: 6,
+  jul: 7,
+  ago: 8,
+  sep: 9,
+  set: 9,
+  oct: 10,
+  nov: 11,
+  dic: 12,
 };
 
 /** Listing shows day + month abbreviation only; pick the year that keeps the date near today. */
@@ -29,8 +41,9 @@ function addMinutes(time: string, minutes: number): string | null {
   return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
 }
 
+/** No own `signal`: the hub sets the deadline, and only then retries a timeout through the fetch proxy. */
 async function fetchHtml(url: string): Promise<string> {
-  const res = await fetch(url, { signal: AbortSignal.timeout(20_000) });
+  const res = await fetch(url);
   if (!res.ok) throw new Error(`filmoteca-valencia: HTTP ${res.status} for ${url}`);
   return res.text();
 }
@@ -74,7 +87,11 @@ export async function scrapeFilmotecaValencia(): Promise<VenueScrapeResult> {
   const events: CanonicalScrapedEvent[] = [];
   for (const block of blocks) {
     const day = block.match(/<span class="dia">(\d{1,2})<\/span>/)?.[1];
-    const mon = block.match(/<span class="mes">([^<]+)<\/span>/)?.[1]?.trim().toLowerCase().slice(0, 3);
+    const mon = block
+      .match(/<span class="mes">([^<]+)<\/span>/)?.[1]
+      ?.trim()
+      .toLowerCase()
+      .slice(0, 3);
     const time = block.match(/<span class="hora">(\d{1,2}:\d{2})/)?.[1];
     const month = mon ? MONTHS[mon] : undefined;
     if (!day || !month || !time) continue;
@@ -127,7 +144,12 @@ export async function scrapeFilmotecaValencia(): Promise<VenueScrapeResult> {
     // Credits/technical line stays as the fallback so a failed detail fetch doesn't blank the description.
     if (synopsis) e.description = `${synopsis}\n\n${e.description ?? ""}`.trim();
   }
-  events.sort((a, b) => a.date.localeCompare(b.date) || a.time!.localeCompare(b.time!) || a.source_event_id.localeCompare(b.source_event_id));
+  events.sort(
+    (a, b) =>
+      a.date.localeCompare(b.date) ||
+      a.time!.localeCompare(b.time!) ||
+      a.source_event_id.localeCompare(b.source_event_id),
+  );
 
   return { source_slug: "filmoteca-valencia", display_name: "València - La Filmoteca", events };
 }

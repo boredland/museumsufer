@@ -165,13 +165,26 @@ export async function scrapeCineamo(): Promise<VenueScrapeResult[]> {
   return results;
 }
 
+const slotKey = (show: CineamoShowing): string => `${show.cinemaRoomId ?? ""}|${show.startDatetime}|${show.name}`;
+
+/** While Cineamo re-issues a showing, the old and new copy are listed side by side. They are one
+ *  screening; only the newer id has a working booking link (the old one answers 500). */
+function newestPerSlot(showings: CineamoShowing[]): CineamoShowing[] {
+  const bySlot = new Map<string, CineamoShowing>();
+  for (const show of showings) {
+    const known = bySlot.get(slotKey(show));
+    if (!known || show.id > known.id) bySlot.set(slotKey(show), show);
+  }
+  return [...bySlot.values()];
+}
+
 async function scrapeCinema(cinema: CineamoCinema, today: string): Promise<VenueScrapeResult> {
   const res = await fetch(`${API_BASE}/cinemas/${cinema.id}/showings-future`, {
     headers: { Accept: "application/json" },
   });
   if (!res.ok) throw new Error(`cineamo fetch failed: ${res.status} for ${cinema.source_slug}`);
   const data = (await res.json()) as CineamoResponse;
-  const showings = data._embedded?.showings ?? [];
+  const showings = cinema.stableIds ? newestPerSlot(data._embedded?.showings ?? []) : (data._embedded?.showings ?? []);
 
   const events: CanonicalScrapedEvent[] = [];
   for (const show of showings) {
@@ -194,9 +207,7 @@ async function scrapeCinema(cinema: CineamoCinema, today: string): Promise<Venue
     const subtitle = dub.length ? dub.join(" · ") : null;
 
     events.push({
-      source_event_id: cinema.stableIds
-        ? `${show.cinemaRoomId ?? ""}|${show.startDatetime}|${show.name}`
-        : String(show.id),
+      source_event_id: cinema.stableIds ? slotKey(show) : String(show.id),
       title: show.name,
       subtitle,
       date,

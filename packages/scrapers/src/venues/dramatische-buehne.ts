@@ -37,10 +37,11 @@ const GERMAN_MONTHS: Record<string, number> = {
 };
 
 const ITEM_RE = /<ul\s+class=['"]eme_events_list['"]>([\s\S]*?)<\/ul>/i;
+const LI_ANY_RE = /<li>[\s\S]*?<a\b/;
 const LI_RE = /<li>([\s\S]*?)<\/li>/g;
-const TITLE_RE = /<h1>\s*<a[^>]+href=['"]([^'"]+)['"][^>]*>\s*([\s\S]*?)\s*<\/a>\s*<\/h1>/i;
+const TITLE_RE = /<h[1-3]>\s*<a[^>]+href=['"]([^'"]+)['"][^>]*>\s*([\s\S]*?)\s*<\/a>\s*<\/h[1-3]>/i;
 const DATE_RE =
-  /<h2>\s*(\d{1,2})\.\s*([A-Za-zäöüÄÖÜ]+)\s*(\d{4})\s*-\s*(\d{1,2})(?:[.:](\d{2}))?\s*Uhr\s*(?:,\s*([\s\S]*?))?\s*<\/h2>/i;
+  /<h[2-4][^>]*>\s*(\d{1,2})\.\s*([A-Za-zäöüÄÖÜ]+)\s*(\d{4})\s*-\s*(\d{1,2})(?:[.:](\d{2}))?\s*Uhr\s*(?:,\s*([\s\S]*?))?\s*<\/h[2-4]>/i;
 const IMG_RE = /<img[^>]+\bsrc=['"]([^'"]+)['"][^>]*\bclass=['"]eme_event_image['"]/i;
 
 interface ShowEnrichment {
@@ -100,13 +101,15 @@ function parsePerformances(html: string): RawPerf[] {
   const out: RawPerf[] = [];
   const seen = new Set<string>();
   const list = html.match(ITEM_RE)?.[1];
-  if (!list) return out;
+  if (!list) throw new Error("dramatische-buehne: no eme_events_list on /programm/, markup changed");
+  let rows = 0;
 
   for (const m of list.matchAll(LI_RE)) {
     const block = m[1];
     const titleMatch = block.match(TITLE_RE);
     const dateMatch = block.match(DATE_RE);
     if (!titleMatch || !dateMatch) continue;
+    rows++;
 
     const detailUrl = decodeEntities(titleMatch[1]);
     const title = stripHtml(titleMatch[2]);
@@ -143,6 +146,8 @@ function parsePerformances(html: string): RawPerf[] {
       image: imgSrc ? normalizeUrl(imgSrc, BASE) : null,
     });
   }
+  if (rows === 0 && LI_ANY_RE.test(list))
+    throw new Error("dramatische-buehne: list items without title/date, markup changed");
   return out;
 }
 

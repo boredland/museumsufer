@@ -61,11 +61,17 @@ function fetchPage(url: string): Promise<string> {
 
 function parseKalendarium(html: string, today: string): CanonicalScrapedEvent[] {
   const results: CanonicalScrapedEvent[] = [];
+  let rows = 0;
+  let upcoming = 0;
+  let titled = 0;
   const blockRe =
     /<div\s+data-date-type="\d+"\s+data-month="(\d{2})-(\d{4})"[^>]*>([\s\S]*?)(?=<div\s+data-date-type=|$)/g;
   let m: RegExpExecArray | null;
 
-  while ((m = blockRe.exec(html)) !== null) {
+  // The template keeps retired markup (a second title link) in comments.
+  const live = html.replace(/<!--[\s\S]*?-->/g, "");
+  while ((m = blockRe.exec(live)) !== null) {
+    rows++;
     const month = parseInt(m[1], 10);
     const year = parseInt(m[2], 10);
     const block = m[3];
@@ -77,18 +83,21 @@ function parseKalendarium(html: string, today: string): CanonicalScrapedEvent[] 
     if (date < today) continue;
 
     if (/eventCanceled/.test(block)) continue;
+    upcoming++;
 
     const timeRaw = extractFirst(block, /timetableTime">([\s\S]*?)<\/div>/);
     const time = parseStartTime(timeRaw);
 
     const titleMatch = block.match(/timetableTitle">\s*<h2>\s*<a\s+href="([^"]*)">\s*([\s\S]*?)\s*<\/a>/);
     if (!titleMatch) continue;
+    titled++;
     const detailPath = titleMatch[1];
     const title = stripHtml(titleMatch[2]);
     if (!title) continue;
 
     const subtitle =
-      extractFirst(block, /<h3>([\s\S]*?)<\/h3>/) || extractFirst(block, /timetableshortTeaser">([\s\S]*?)<\/span>/);
+      extractFirst(block, /<h3>([\s\S]*?)<\/h3>/) ||
+      extractFirst(block, /timetableshortTeaser">([\s\S]*?)<\/(?:span|div)>/);
 
     const venue =
       extractFirst(block, /timetableSpielstaette">\s*<a[^>]*>([\s\S]*?)<\/a>/) ||
@@ -132,6 +141,11 @@ function parseKalendarium(html: string, today: string): CanonicalScrapedEvent[] 
     });
   }
 
+  if (rows === 0 || (upcoming > 0 && titled === 0)) {
+    throw new Error(
+      `Staatstheater Saarland: ${rows} calendar rows, ${upcoming} upcoming, no title parsed; markup changed`,
+    );
+  }
   return results;
 }
 

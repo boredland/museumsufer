@@ -48,6 +48,22 @@ const METROPOLIS: CinestarCinema = {
   name: "CineStar Metropolis Frankfurt",
 };
 
+const MAINZ: CinestarCinema = {
+  apiId: 38,
+  cinemaNumber: 38696,
+  sitePath: "kino-mainz",
+  source_slug: "cinestar-mainz",
+  name: "CineStar Mainz",
+};
+
+const SAARBRUECKEN: CinestarCinema = {
+  apiId: 45,
+  cinemaNumber: 42136,
+  sitePath: "kino-saarbruecken",
+  source_slug: "cinestar-saarbruecken",
+  name: "CineStar Saarbrücken",
+};
+
 interface CinestarShowtime {
   id: number;
   /** "2026-09-26 16:45 CEST" — local time with a zone suffix. */
@@ -104,3 +120,5 @@ async function scrapeCinestar(cinema: CinestarCinema): Promise<VenueScrapeResult
 
 export const scrapeCinestarRemscheid = () => scrapeCinestar(REMSCHEID);
 export const scrapeCinestarMetropolis = () => scrapeCinestar(METROPOLIS);
+export const scrapeCinestarMainz = () => scrapeCinestar(MAINZ);
+export const scrapeCinestarSaarbruecken = () => scrapeCinestar(SAARBRUECKEN);

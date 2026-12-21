@@ -25,12 +25,40 @@ interface VenueConfig {
  * `fallback: null`, so only titles that prove an in-scope genre are kept.
  */
 const VENUES: VenueConfig[] = [
-  { slug: "ateneo-mercantil-valencia", name: "Ateneo Mercantil de Valencia", match: /Ateneo Mercantil/i, lat: 39.4708, lon: -0.376, fallback: null },
-  { slug: "teatro-olympia-valencia", name: "Teatro Olympia", match: /Teatro Olympia/i, lat: 39.4708, lon: -0.378, fallback: null },
-  { slug: "teatro-flumen-valencia", name: "Teatro Flumen", match: /Teatro Flumen/i, lat: 39.4828, lon: -0.3853, fallback: null },
+  {
+    slug: "ateneo-mercantil-valencia",
+    name: "Ateneo Mercantil de Valencia",
+    match: /Ateneo Mercantil/i,
+    lat: 39.4708,
+    lon: -0.376,
+    fallback: null,
+  },
+  {
+    slug: "teatro-olympia-valencia",
+    name: "Teatro Olympia",
+    match: /Teatro Olympia/i,
+    lat: 39.4708,
+    lon: -0.378,
+    fallback: null,
+  },
+  {
+    slug: "teatro-flumen-valencia",
+    name: "Teatro Flumen",
+    match: /Teatro Flumen/i,
+    lat: 39.4828,
+    lon: -0.3853,
+    fallback: null,
+  },
   { slug: "muvim-valencia", name: "MuVIM", match: /^MuVIM$/i, lat: 39.4701, lon: -0.3828, fallback: "classical" },
   { slug: "ivam-valencia", name: "IVAM", match: /IVAM/i, lat: 39.4796, lon: -0.3829, fallback: "world" },
-  { slug: "caixaforum-valencia", name: "CaixaForum València", match: /CaixaForum/i, lat: 39.454, lon: -0.3496, fallback: "classical" },
+  {
+    slug: "caixaforum-valencia",
+    name: "CaixaForum València",
+    match: /CaixaForum/i,
+    lat: 39.454,
+    lon: -0.3496,
+    fallback: "classical",
+  },
 ];
 
 interface ListEvent {
@@ -53,8 +81,8 @@ const madrid = new Intl.DateTimeFormat("en-CA", {
 
 /**
  * findevalencia.es aggregates concerts of ~40 venues into one schema.org
- * ItemList. `startDate` is a true UTC instant, so it is converted to Madrid
- * wall-clock; midnight local means the source only knew the day.
+ * ItemList. `startDate` is an instant with offset, converted to Madrid
+ * wall-clock, or a bare date when the source only knew the day.
  */
 export async function scrapeFindeValenciaConciertos(): Promise<VenueScrapeResult[]> {
   const today = todayIso();
@@ -69,7 +97,9 @@ export async function scrapeFindeValenciaConciertos(): Promise<VenueScrapeResult
     if (!venue || !it.url) continue;
     const when = toMadrid(it.startDate);
     if (!when || when.date < today) continue;
-    const title = cleanText(it.name).replace(/\s+en (?:el |la )?(?:Teatro Olympia|Ateneo Mercantil.*|València|Valencia|Roig Arena.*)$/i, "").trim();
+    const title = cleanText(it.name)
+      .replace(/\s+en (?:el |la )?(?:Teatro Olympia|Ateneo Mercantil.*|València|Valencia|Roig Arena.*)$/i, "")
+      .trim();
     const genre = genreFromText(title, venue.fallback);
     if (!genre) continue;
     const id = it.url.replace(/\/$/, "").split("/").pop() ?? it.url;
@@ -96,11 +126,14 @@ export async function scrapeFindeValenciaConciertos(): Promise<VenueScrapeResult
     bySlug.set(venue.slug, res);
   }
   const out = [...bySlug.values()];
-  for (const r of out) r.events.sort((a, b) => a.date.localeCompare(b.date) || (a.time ?? "").localeCompare(b.time ?? ""));
+  for (const r of out)
+    r.events.sort((a, b) => a.date.localeCompare(b.date) || (a.time ?? "").localeCompare(b.time ?? ""));
   return out.sort((a, b) => a.source_slug.localeCompare(b.source_slug));
 }
 
 function toMadrid(iso: string): { date: string; time: string | null } | null {
+  // A bare date has no start time; parsed as UTC midnight it would read 01:00/02:00 in Madrid.
+  if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) return { date: iso, time: null };
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return null;
   const p = Object.fromEntries(madrid.formatToParts(d).map((x) => [x.type, x.value]));

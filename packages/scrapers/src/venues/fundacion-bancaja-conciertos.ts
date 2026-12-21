@@ -9,12 +9,24 @@ const LAT = 39.4735;
 const LON = -0.3702;
 
 const MONTHS: Record<string, string> = {
-  enero: "01", febrero: "02", marzo: "03", abril: "04", mayo: "05", junio: "06",
-  julio: "07", agosto: "08", septiembre: "09", octubre: "10", noviembre: "11", diciembre: "12",
+  enero: "01",
+  febrero: "02",
+  marzo: "03",
+  abril: "04",
+  mayo: "05",
+  junio: "06",
+  julio: "07",
+  agosto: "08",
+  septiembre: "09",
+  octubre: "10",
+  noviembre: "11",
+  diciembre: "12",
 };
 
-/** Concert pages say so in the slug or title; talks, workshops and exhibitions do not. */
-const CONCERT = /concert|concierto|carmen-linares|dorantes|tim-ries|recital/i;
+/** Concert cards say so in slug, title or teaser ("… ofrece el concierto Soirée Musicale"). Teasers of
+ *  other formats may mention one too; the single-date and venue checks on the page weed those out. */
+const CONCERT = /concert|concierto|recital/i;
+const CLASSICAL_VOICE = /\b(?:mezzo)?soprano\b|\btenor\b|\bbar[ií]tono\b/i;
 
 /**
  * Fundación Bancaja (Plaza de Tetuán), cycle "Els Concerts a la Fundació".
@@ -25,10 +37,23 @@ const CONCERT = /concert|concierto|carmen-linares|dorantes|tim-ries|recital/i;
 export async function scrapeFundacionBancajaConciertos(): Promise<VenueScrapeResult> {
   const today = todayIso();
   const html = await fetchVlc(LIST_URL);
-  const urls = [...new Set([...html.matchAll(/href="(https:\/\/www\.fundacionbancaja\.es\/actividad\/[^"/]+\/)"/g)].map((m) => m[1]))];
+  const urls = [
+    ...new Set(
+      [...html.matchAll(/href="(https:\/\/www\.fundacionbancaja\.es\/actividad\/[^"/]+\/)"/g)].map((m) => m[1]),
+    ),
+  ];
   if (urls.length === 0) throw new Error("fundacion-bancaja-conciertos: no activity links in listing");
 
-  const pages = await mapPool(urls.filter((u) => CONCERT.test(u)), 4, async (url) => ({ url, html: await fetchVlc(url) }));
+  const teasers = new Map<string, string>();
+  for (const card of html.split('<div class="listado-item">').slice(1)) {
+    const url = card.match(/href="(https:\/\/www\.fundacionbancaja\.es\/actividad\/[^"/]+\/)"/)?.[1];
+    if (url)
+      teasers.set(url, cleanText(card.split("<!-- WPV")[0].match(/<div class="item-content">[\s\S]*/)?.[0] ?? ""));
+  }
+  if (teasers.size === 0) throw new Error("fundacion-bancaja-conciertos: no listado-item cards in listing");
+
+  const concerts = urls.filter((u) => CONCERT.test(`${u} ${teasers.get(u) ?? ""}`));
+  const pages = await mapPool(concerts, 4, async (url) => ({ url, html: await fetchVlc(url) }));
   const events: CanonicalScrapedEvent[] = [];
   for (const { url, html: page } of pages) {
     const text = cleanText(page.replace(/<\/(?:p|div|li|h\d|td|tr)>/gi, "\n"));
@@ -60,7 +85,10 @@ export async function scrapeFundacionBancajaConciertos(): Promise<VenueScrapeRes
       lat: LAT,
       lon: LON,
       raw_category: "concierto",
-      labels: musicLabel(genreFromText(`${title} ${url}`, "world"), 0.7),
+      labels: musicLabel(
+        genreFromText(`${title} ${url}`, CLASSICAL_VOICE.test(teasers.get(url) ?? "") ? "classical" : "world"),
+        0.7,
+      ),
     });
   }
   events.sort((a, b) => a.date.localeCompare(b.date) || (a.time ?? "").localeCompare(b.time ?? ""));

@@ -59,9 +59,11 @@ export async function scrapeHrVenue(cfg: HrVenueConfig): Promise<VenueScrapeResu
   let detailFetches = 0;
 
   for (const card of ffm) {
-    const dedup = `${card.detailUrl}|${card.date}|${card.time ?? ""}`;
-    if (seen.has(dedup)) continue;
-    seen.add(dedup);
+    // Keyed like the id: the CMS files some concerts under two paths (programme
+    // and "Bildungsbox"), which is the same performance listed twice.
+    const sourceEventId = `${cfg.slugPrefix}-${card.eventId}|${card.date}|${card.time ?? ""}`;
+    if (seen.has(sourceEventId)) continue;
+    seen.add(sourceEventId);
 
     let description: string | null = null;
     let priceMin: number | null = null;
@@ -88,7 +90,7 @@ export async function scrapeHrVenue(cfg: HrVenueConfig): Promise<VenueScrapeResu
     const genre = classifyMusic(card.title, subtitle, description, cfg.defaultGenre);
 
     events.push({
-      source_event_id: `${cfg.slugPrefix}-${card.eventId}|${card.date}|${card.time ?? ""}`,
+      source_event_id: sourceEventId,
       title: card.title,
       subtitle,
       description,

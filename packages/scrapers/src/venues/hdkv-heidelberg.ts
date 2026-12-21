@@ -14,8 +14,8 @@ const CITY = "heidelberg";
 export async function scrapeHdkvHeidelberg(): Promise<VenueScrapeResult> {
   const [eventsHtml, exhibitionsHtml] = await Promise.all([fetchText(EVENTS_URL), fetchText(EXHIBITIONS_URL)]);
 
-  const events = parseEvents(extractFlightField(eventsHtml, "events") ?? []);
-  const exhibitions = parseExhibitions(extractFlightField(exhibitionsHtml, "exhibitions") ?? []);
+  const events = parseEvents(extractFlightField(eventsHtml, "events"));
+  const exhibitions = parseExhibitions(extractFlightField(exhibitionsHtml, "exhibitions"));
 
   return {
     source_slug: "hdkv-heidelberg",
@@ -32,41 +32,33 @@ async function fetchText(url: string): Promise<string> {
   return res.text();
 }
 
-function extractFlightField(html: string, key: string): unknown[] | null {
-  const pushes = html.matchAll(/<script[^>]*>self\.__next_f\.push\(\[1,"(.*?)"\]\)<\/script>/g);
-  for (const m of pushes) {
-    const raw = m[1];
-    if (!raw.includes(`"${key}":`) && !raw.includes(`\\"${key}\\":`)) continue;
-    try {
-      const decoded = JSON.parse(`"${raw}"`);
-      if (typeof decoded !== "string" || !decoded.startsWith("5:")) continue;
-      const flight = JSON.parse(decoded.slice(2));
-      const found = findKey(flight, key);
-      if (Array.isArray(found)) return found;
-    } catch {
-      // ignore malformed pushes
-    }
+/**
+ * The array under `key` in the page's Next.js flight data. Flight row ids and
+ * the split into `push` chunks change with every deploy, so the chunks are
+ * joined and the array is cut out by bracket matching instead of parsing rows.
+ */
+function extractFlightField(html: string, key: string): unknown[] {
+  let flight = "";
+  for (const m of html.matchAll(/<script[^>]*>self\.__next_f\.push\(\[1,("(?:[^"\\]|\\.)*")\]\)<\/script>/g)) {
+    flight += JSON.parse(m[1]) as string;
   }
-  return null;
-}
+  const marker = `"${key}":[`;
+  const at = flight.indexOf(marker);
+  if (at < 0) throw new Error(`HdKV: no "${key}" array in flight data, page structure changed`);
 
-function findKey(node: unknown, key: string): unknown | null {
-  if (node && typeof node === "object") {
-    if (Array.isArray(node)) {
-      for (const item of node) {
-        const r = findKey(item, key);
-        if (r !== null) return r;
-      }
-    } else {
-      const obj = node as Record<string, unknown>;
-      if (key in obj) return obj[key];
-      for (const v of Object.values(obj)) {
-        const r = findKey(v, key);
-        if (r !== null) return r;
-      }
-    }
+  const start = at + marker.length - 1;
+  let depth = 0;
+  let inString = false;
+  for (let i = start; i < flight.length; i++) {
+    const c = flight[i];
+    if (inString) {
+      if (c === "\\") i++;
+      else if (c === '"') inString = false;
+    } else if (c === '"') inString = true;
+    else if (c === "[" || c === "{") depth++;
+    else if ((c === "]" || c === "}") && --depth === 0) return JSON.parse(flight.slice(start, i + 1)) as unknown[];
   }
-  return null;
+  throw new Error(`HdKV: unterminated "${key}" array in flight data`);
 }
 
 function parseEvents(items: unknown[]): CanonicalScrapedEvent[] {
@@ -80,6 +72,8 @@ function parseEvents(items: unknown[]): CanonicalScrapedEvent[] {
     const slug = typeof it.slug === "string" ? it.slug : "";
     const dateIso = typeof it.date === "string" ? it.date : null;
     if (!title || !dateIso) continue;
+    // Closing notices ("WINTERPAUSE | Geschlossen vom …") sit in the calendar like events.
+    if (/\bgeschlossen\b/i.test(title)) continue;
 
     const date = toBerlinDate(new Date(dateIso));
     if (date < today) continue;
@@ -169,7 +163,9 @@ function extractSanityText(blocks: unknown): string | null {
     if (!Array.isArray(children)) continue;
     for (const child of children) {
       if (child && typeof child === "object" && typeof (child as Record<string, unknown>).text === "string") {
-        parts.push((child as Record<string, unknown>).text as string);
+        const value = (child as Record<string, unknown>).text as string;
+        // Long texts are out-of-line flight rows, referenced as "$2a".
+        if (!/^\$[0-9a-f]+$/.test(value)) parts.push(value);
       }
     }
   }

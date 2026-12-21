@@ -8,14 +8,22 @@
     "reason": "seasonal — open-air summer cinema on Alsterdorfer Markt; the 2026 season ran 14 Aug – 11 Sep and is over. Parser verified live: it still extracts all 5 2026 screenings with titles and times, they are simply all past.",
     "until": "2027-08-01"
   },
-  "arthouse-kinos-frankfurt": { "reason": "aggregator — emits per-cinema child slugs" },
-  "bergisch-live": { "reason": "aggregator — fans out to per-venue bergisch-* child slugs" },
+  "arthouse-kinos-frankfurt": {
+    "reason": "aggregator — emits per-cinema child slugs"
+  },
   "bad-vilbel-open-air-kino": {
     "reason": "seasonal — summer open-air cinema in the Freibad; the oak-26 season ran 22 Jul – 9 Aug 2026 and is over. Parser verified against the live Gatsby page-data: all 15 oak-26 films and their dates still parse, they are simply all past.",
     "until": "2027-07-15"
   },
-  "cineamo-frankfurt-region": { "reason": "aggregator — emits per-cinema child slugs" },
-  "conocevalencia-cinemas-valencia": { "reason": "aggregator — emits per-cinema child slugs" },
+  "bergisch-live": {
+    "reason": "aggregator — fans out to per-venue bergisch-* child slugs"
+  },
+  "cineamo-frankfurt-region": {
+    "reason": "aggregator — emits per-cinema child slugs"
+  },
+  "conocevalencia-cinemas-valencia": {
+    "reason": "aggregator — emits per-cinema child slugs"
+  },
   "deichtorhallen": {
     "reason": "aggregator — fans out to child slugs: deichtorhallen-phoxxi, deichtorhallen-halle-aktuelle-kunst, deichtorhallen-sammlung-falckenberg"
   },
@@ -23,39 +31,68 @@
     "reason": "sporadic — the Heidelberg museum lists public events one at a time; /fuehrungen/oeffentliche-veranstaltungen carried a single teaser (Workshop Duftmedizin, 08.08.2026) which is now past. Parser verified against the live listing + detail markup ('Datum: Samstag, 08. August 2026' parses to 2026-08-08).",
     "until": "2026-11-30"
   },
-  "fes-hessen": {
-    "reason": "sporadic — Landesbüro Hessen only occasionally hosts events in Frankfurt; the listing (Jun 2026) had events in Hanau, Steinbach, Wiesbaden etc. but none in Frankfurt",
-    "until": "2026-11-30"
+  "dig-frankfurt": {
+    "reason": "sporadic — verified live 21 Dec 2026: the tribe events API reports total 0 from today on; the last event was 10 Nov 2026.",
+    "until": "2027-02-28"
   },
-  "fgz-streitclub": {
-    "reason": "between editions — the StreitClub runs a handful of evenings a year at the English Theatre; #19 was 7 Sep 2026 and the next date is unannounced. Parser verified against the live RSS feed: all 9 dated items still parse.",
-    "until": "2026-12-31"
+  "fes-hessen": {
+    "reason": "sporadic — Landesbüro Hessen only occasionally hosts events in Frankfurt; verified live 21 Dec 2026: the listing has Mörlenbach, Bad Vilbel and online events, none in Frankfurt.",
+    "until": "2027-02-28"
+  },
+  "findevalencia-conciertos": {
+    "reason": "aggregator — emits per-venue child slugs"
   },
   "freiluftkino-frankfurt": {
     "reason": "seasonal — open-air cinema, no programme outside the summer season (verified live: 0 events)",
     "until": "2027-06-01"
   },
+  "fundus-theater": {
+    "reason": "winter break — verified live 21 Dec 2026: Reservix shows \"Derzeit sind leider keine Termine verfügbar\"; the homepage says closed 22 Dec – 5 Jan and announces the new season booklet for 6 Jan 2027.",
+    "until": "2027-01-31"
+  },
   "hamburger-studienbibliothek": {
     "reason": "sporadic — small critical-theory library (studienbibliothek.org); avant-garde 'Bibliothekskonzerte' + occasional talks published only as prose in the index news feed, extracted via the AI proxy into html-events-cache.ts (refresh-html-cache.ts). Latest listed event was 22 Jun 2026; often empty between events.",
     "until": "2026-12-31"
   },
-  "hamburgmusik": { "reason": "aggregator — fans out to child slugs: elbphilharmonie, laeiszhalle" },
+  "hamburgmusik": {
+    "reason": "aggregator — fans out to child slugs: elbphilharmonie, laeiszhalle"
+  },
   "imd-darmstadt": {
     "reason": "biennial — Darmstädter Ferienkurse run in odd years (last 2025, next 10–24 Jul 2027); the festival/programm pages still show the 2025 edition and carry no ztix booking links, so there are no upcoming ticketed events between editions. The shared ztix parser is verified against the other Darmstadt venues.",
     "until": "2027-07-01"
+  },
+  "instituto-cervantes-frankfurt": {
+    "reason": "between terms — verified live 21 Dec 2026: the activity pages still carry only the 2026 calendars, whose last dates are 7 and 17 Dec.",
+    "until": "2027-01-31"
   },
   "jazz-palmengarten": {
     "reason": "seasonal — Palmengarten summer jazz series, silent off-season (verified live: 0 events)",
     "until": "2027-06-01"
   },
+  "jazz-valencia": {
+    "reason": "aggregator — emits per-venue jazz-valencia-* child slugs"
+  },
   "karl-marx-buchhandlung": {
     "reason": "sporadic — verified 15 Nov 2026: category page and feed list only 03.11.2026 (past), 24.06.2026, 15.04.2026, 10.03.2026, 22.01.2026; the shop posts events every 1–3 months and none is announced after 3 Nov.",
     "until": "2027-01-31"
   },
-  "kinoheld-frankfurt-region": { "reason": "aggregator — emits per-cinema child slugs" },
-  "mampf": { "reason": "aggregator — emits per-venue child slugs" },
-  "meetup": { "reason": "aggregator — emits meetup-* child slugs" },
-  "museums-frankfurt": { "reason": "aggregator — fans out to the per-museum slugs" },
+  "kinoheld-frankfurt-region": {
+    "reason": "aggregator — emits per-cinema child slugs"
+  },
+  "landinsicht-buchladen": {
+    "reason": "sporadic — verified live 21 Dec 2026: the latest listed event is 26 Nov 2026.",
+    "until": "2027-02-15"
+  },
+  "landungsbruecken": {
+    "reason": "between programmes — verified live 21 Dec 2026: both month lists on spielplan.php are empty.",
+    "until": "2027-02-15"
+  },
+  "meetup": {
+    "reason": "aggregator — emits meetup-* child slugs"
+  },
+  "museums-frankfurt": {
+    "reason": "aggregator — fans out to the per-museum slugs"
+  },
   "museums-hamburg": {
     "reason": "aggregator — fans out to child slugs: altonaer-museum, jenisch-haus, speicherstadtmuseum, museum-der-arbeit, deutsches-hafenmuseum, museum-fuer-hamburgische-geschichte"
   },
@@ -63,21 +100,46 @@
     "reason": "annual — the festival ran 28–30 Aug 2026; its ndsdestinationdataevent sitemap still lists only that edition, so every parsed event is past. The scraper fans out to the riverside museums' own slugs during the festival.",
     "until": "2027-08-15"
   },
+  "naxos-kino": {
+    "reason": "winter break — verified live 21 Dec 2026: the page says screenings resume \"ab März 2027\".",
+    "until": "2027-03-15"
+  },
   "nippon-connection": {
     "reason": "seasonal — annual late-May/early-June film festival; empty between editions (2026 edition ran 2–7 Jun)",
     "until": "2027-05-15"
   },
-  "orfeos-erben": { "reason": "verified live: source lists no upcoming events", "until": "2026-11-30" },
+  "openbooks-frankfurt": {
+    "reason": "annual — runs during the book fair; verified live 21 Dec 2026: the programme only covers 6–10 Oct 2026.",
+    "until": "2027-10-01"
+  },
+  "orfeos-erben": {
+    "reason": "verified live 21 Dec 2026: the eventfrog listing says it has no upcoming events and the film pages linked from the cinema's own site are 404.",
+    "until": "2027-02-28"
+  },
+  "reservaentradas-valencia": {
+    "reason": "aggregator — emits per-cinema child slugs"
+  },
   "roemerberggespraeche": {
-    "reason": "seasonal — lecture series runs ~twice a year; empty between editions",
-    "until": "2026-11-30"
+    "reason": "seasonal — lecture series runs ~twice a year; verified live 21 Dec 2026: the newest edition listed is no. 60 on 24 Oct 2026.",
+    "until": "2027-04-30"
   },
-  "stiftung-hg": { "reason": "aggregator — emits krankenhaus-nordwest + hospital-zum-heiligen-geist" },
-  "taunale-oberursel": {
-    "reason": "annual — TAUNALE Taunus Filmfest ran 5–9 Aug 2026 (gcal CTA 'dates=20260805/20260810'); the scraper deliberately emits nothing once an edition has ended, until the next edition's dates are published.",
-    "until": "2027-08-01"
+  "stiftung-hg": {
+    "reason": "aggregator — emits krankenhaus-nordwest + hospital-zum-heiligen-geist"
   },
-  "wdc2026": { "reason": "aggregator — fans out to wdc2026-* child slugs" },
+  "universitat-valencia-concerts": {
+    "reason": "aggregator — emits per-venue child slugs (e.g. jardi-botanic-auditori-valencia)"
+  },
+  "verkehrsmuseum-frankfurt": {
+    "reason": "winter break — verified live 21 Dec 2026: the site shows its winter-break page for 20 Dec – 10 Jan, reopening 11 Jan 2027.",
+    "until": "2027-01-31"
+  },
+  "wdc2026": {
+    "reason": "aggregator — fans out to wdc2026-* child slugs"
+  },
+  "ypsilon-buchladen": {
+    "reason": "between programmes — verified live 21 Dec 2026: the last event was 14 Dec 2026 and the \"Veranstaltungen 2027\" section is still empty.",
+    "until": "2027-02-15"
+  },
   "zeise-open-air": {
     "reason": "seasonal — the Altona Rathaus courtyard open-air ran 1 Jul – 30 Aug 2026; the /openairprogramm page keeps the intro copy but drops the screening rows off-season (verified live: 0 view-grouping-header / tagesprogramm blocks). The indoor Zeise programme is covered separately via Cineamo (zeise-kinos).",
     "until": "2027-07-01"

@@ -8,7 +8,8 @@ const LISTING_URL = `${BASE}/veranstaltungen`;
 const UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36";
 const HEADERS = { "User-Agent": UA, "Accept-Language": "de-DE,de;q=0.9" };
 
-const EVENT_LINK_RE = /href="(\/veranstaltungen\/saison-(\d{4})-(\d{4})\/(\d{2})-(\d{2})-[^"]+)"/g;
+// The CMS may suffix a season folder ("saison-2026-2027-3").
+const EVENT_LINK_RE = /href="(\/veranstaltungen\/saison-(\d{4})-(\d{4})(?:-\d+)?\/(\d{2})-(\d{2})-[^"]+)"/g;
 // Polytechnische updates the visible date on rescheduled events by renaming
 // the teaser image to `<slug>_verschoben_DD.MM.YYYY.<ext>` — the URL stays
 // frozen at the original DD-MM. The /veranstaltungen list keeps the old
@@ -36,6 +37,8 @@ const MONTHS_DE: Record<string, number> = {
 export async function scrapePolytechnische(): Promise<VenueScrapeResult> {
   const [listingHtml, homepageHtml] = await Promise.all([fetchHtml(LISTING_URL), fetchHtml(BASE)]);
   const links = extractEventLinks(listingHtml);
+  // Past seasons stay listed, so zero links means the URL scheme changed.
+  if (links.length === 0) throw new Error("polytechnische: no event links on /veranstaltungen");
   const homepagePostponements = extractPostponementsFromHomepage(homepageHtml);
   for (const link of links) {
     const override = homepagePostponements.get(link.href);
@@ -46,6 +49,9 @@ export async function scrapePolytechnische(): Promise<VenueScrapeResult> {
   const futures = links.filter((l) => l.date >= today);
   const results = await Promise.all(futures.map(({ href, date }) => fetchDetail(href, date)));
   const events = results.filter((e): e is CanonicalScrapedEvent => e !== null);
+  if (futures.length > 0 && events.length === 0) {
+    throw new Error(`polytechnische: none of ${futures.length} upcoming event pages could be read`);
+  }
   return { source_slug: "polytechnische-gesellschaft", display_name: "Polytechnische Gesellschaft Frankfurt", events };
 }
 
@@ -119,20 +125,18 @@ function parseDetail(html: string, listingDate: string, href: string, detailUrl:
     }
   }
 
-  const timeRaw = html.match(/(\d{1,2}):(\d{2})\s*Uhr/)?.[0] ?? null;
-  const time = timeRaw
-    ? timeRaw
-        .replace(/\s*Uhr/, "")
-        .replace(/(\d):/, "0$1:")
-        .padStart(5, "0")
-    : null;
+  // Everything before the headline is navigation (with its own "newsletter-anmeldung" link).
+  const body = html.slice(html.search(/<h1[^>]*>/i));
+  const timeMatch = body.match(/(\d{1,2})(?:[:.](\d{2}))?\s*Uhr/);
+  const time = timeMatch ? `${timeMatch[1].padStart(2, "0")}:${timeMatch[2] ?? "00"}` : null;
 
   const descMatch = html.match(
     /<div[^>]*class="[^"]*(?:description|content|text|topic|thema)[^"]*"[^>]*>([\s\S]*?)<\/div>/i,
   );
   const description = descMatch ? stripHtml(descMatch[1]).trim().slice(0, 600) || null : null;
 
-  const ticketHref = html.match(/href="([^"]*(?:ticket|anmeld|register|eventbrite|reservix)[^"]*)"/i)?.[1] ?? null;
+  const ticketHref =
+    body.match(/href="((?![^"]*newsletter)[^"]*(?:ticket|anmeld|register|eventbrite|reservix)[^"]*)"/i)?.[1] ?? null;
 
   const labels: ScrapedLabel[] = [];
   const type = classifyEvent(title, description);
@@ -157,20 +161,13 @@ function parseDetail(html: string, listingDate: string, href: string, detailUrl:
     source_event_id: href.split("/").filter(Boolean).pop() ?? href,
     title,
     date,
-    time: normalizeTime(time),
+    time,
     description,
     detail_url: detailUrl,
-    ticket_url: ticketHref,
+    ticket_url: ticketHref ? new URL(ticketHref, BASE).href : null,
     language: detectTalkLanguage(title, description),
     labels,
   };
-}
-
-function normalizeTime(raw: string | null): string | null {
-  if (!raw) return null;
-  const m = raw.match(/(\d{1,2}):(\d{2})/);
-  if (!m) return null;
-  return `${m[1].padStart(2, "0")}:${m[2]}`;
 }
 
 async function fetchHtml(url: string): Promise<string> {

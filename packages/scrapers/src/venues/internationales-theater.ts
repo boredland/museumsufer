@@ -20,7 +20,7 @@ const UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Geck
 
 const MONTH_LINK_RE = /spielplan\?monat=(\d{4}-\d{2})/g;
 const ROW_RE = /<li class="fp-row[^"]*"[\s\S]*?<\/li>/g;
-const TITLE_RE = /<h3 class="fp-row__title"><a href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/;
+const TITLE_RE = /<h[2-6] class="fp-row__title"><a href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/;
 const TERMIN_RE = /\/veranstaltung\/([^?"]+)\?termin=(\d{4}-\d{2}-\d{2})-(\d{2})(\d{2})/;
 
 export async function scrapeInternationalesTheater(): Promise<VenueScrapeResult> {
@@ -81,9 +81,13 @@ export async function scrapeInternationalesTheater(): Promise<VenueScrapeResult>
   }
 
   // Months are published, so zero rows means the markup changed — not an empty season.
-  if (events.length === 0) throw new Error(`internationales-theater: no performances parsed from ${months.length} months`);
+  if (events.length === 0)
+    throw new Error(`internationales-theater: no performances parsed from ${months.length} months`);
 
-  events.sort((a, b) => a.date.localeCompare(b.date) || (a.time ?? "").localeCompare(b.time ?? "") || a.title.localeCompare(b.title));
+  events.sort(
+    (a, b) =>
+      a.date.localeCompare(b.date) || (a.time ?? "").localeCompare(b.time ?? "") || a.title.localeCompare(b.title),
+  );
   return { source_slug: "internationales-theater", display_name: "Internationales Theater Frankfurt", events };
 }
 
@@ -96,7 +100,10 @@ async function fetchText(url: string): Promise<string> {
 /** `<termin>/<slug>` → the site's own genre tag (Konzert, Tanz, Theater, Flamenco, Kabarett, …). */
 function icalCategories(ical: string): Map<string, string> {
   const out = new Map<string, string>();
-  for (const block of ical.replace(/\r?\n[ \t]/g, "").split("BEGIN:VEVENT").slice(1)) {
+  for (const block of ical
+    .replace(/\r?\n[ \t]/g, "")
+    .split("BEGIN:VEVENT")
+    .slice(1)) {
     const key = block.match(/^URL:.*\/spielplan\/(\d{4}-\d{2}-\d{2}-\d{4}\/[^\s]+)$/m)?.[1];
     const category = block.match(/^CATEGORIES:(.+)$/m)?.[1]?.trim();
     if (key && category) out.set(key, category);

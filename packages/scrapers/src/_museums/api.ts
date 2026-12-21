@@ -2104,10 +2104,10 @@ function parseSchirnDate(raw: string): SchirnDate | null {
     }
   }
 
-  // Pattern C: "Di 30. Juni, 19:00 Uhr" — no year, infer it.
-  const noYear = text.match(/(\d{1,2})\.\s*([A-Za-zÄÖÜäöü]+)(?:[,\s]+(\d{1,2}):(\d{2})\s*Uhr)?/);
+  // Pattern C: "Di 30. Juni, 19:00 Uhr" / "Sa 23. Jan., 20:00 Uhr" — no year, infer it.
+  const noYear = text.match(/(\d{1,2})\.\s*([A-Za-zÄÖÜäöü]+)(?:[.,\s]+(\d{1,2}):(\d{2})\s*Uhr)?/);
   if (noYear) {
-    const month = GERMAN_MONTHS[noYear[2].toLowerCase()];
+    const month = GERMAN_MONTHS[noYear[2].toLowerCase()] ?? GERMAN_MONTHS_SHORT[noYear[2].toLowerCase()];
     if (month) {
       const year = inferYear(month, noYear[1]);
       const time = noYear[3] ? `${noYear[3].padStart(2, "0")}:${noYear[4]}` : null;
@@ -2122,54 +2122,56 @@ function parseSchirnDate(raw: string): SchirnDate | null {
   return null;
 }
 
+/** Tours and family workshops are only teasered on their own subpages of /programm/. */
+const SCHIRN_SUBPAGES = ["", "fuehrungen/", "kinder-familien/"];
+
+/**
+ * Events are `<a class="… teaser-offer">` lane items with an `event-display`
+ * date; each recurring tour shows its next date only. (/de/veranstaltungen/
+ * now redirects to a press page.)
+ */
 async function fetchSchirn(endpoint: string): Promise<ApiEvent[]> {
-  const res = await fetch(endpoint, { headers: { "User-Agent": USER_AGENT } });
-  if (!res.ok) throw new Error(`museum upstream ${res.status}: ${res.url}`);
-  const html = await res.text();
-
   const today = todayIso();
-  // Schirn renders the date inside either a <span class="event-display"> (main
-  // venue) or a Vue custom element <event-display class="event-display">
-  // (Bockenheim sub-venue), so match the class regardless of tag name.
-  const cardRe =
-    /<div[^>]*\bbockenheim-indicator\b[^>]*>([\s\S]*?)<\/div>[\s\S]*?\bevent-display\b[^>]*>\s*([^<]+)[\s\S]*?<h3[^>]*>([\s\S]*?)<\/h3>/g;
-
   const events: ApiEvent[] = [];
   const seen = new Set<string>();
-  let m: RegExpExecArray | null = cardRe.exec(html);
-  while (m !== null) {
-    const isBockenheim = m[1].trim().length > 0;
-    const parsed = parseSchirnDate(m[2]);
-    const title = m[3]
-      .replace(/<[^>]+>/g, "")
-      .replace(/\s+/g, " ")
-      .trim();
-    if (!parsed || !title || parsed.date < today) {
-      m = cardRe.exec(html);
-      continue;
-    }
-    const key = `${title}::${parsed.date}`;
-    if (seen.has(key)) {
-      m = cardRe.exec(html);
-      continue;
-    }
-    seen.add(key);
+  let dated = 0;
 
-    events.push({
-      title,
-      date: parsed.date,
-      time: parsed.time,
-      end_time: null,
-      end_date: parsed.end_date,
-      description: null,
-      detail_url: null,
-      image_url: null,
-      price: null,
-      category: classifyEvent(title, null) || null,
-      museum_slug_override: isBockenheim ? "schirn-in-bockenheim" : undefined,
-    });
-    m = cardRe.exec(html);
+  for (const subpage of SCHIRN_SUBPAGES) {
+    const res = await fetch(new URL(subpage, endpoint), { headers: { "User-Agent": USER_AGENT } });
+    if (!res.ok) throw new Error(`museum upstream ${res.status}: ${res.url}`);
+    const html = await res.text();
+
+    for (const card of html.split(/<li\s+class="wp-block-ho-lane-item/).slice(1)) {
+      // The date sits in a <span> (main venue) or a Vue <event-display>
+      // (Bockenheim), so match the class regardless of tag name.
+      const parsed = parseSchirnDate(card.match(/\bevent-display\b"[^>]*>\s*([^<]+)/)?.[1] ?? "");
+      const title = stripHtml(card.match(/<h3[^>]*>([\s\S]*?)<\/h3>/)?.[1] ?? "")
+        .replace(/\s+/g, " ")
+        .trim();
+      if (!parsed || !title) continue;
+      dated++;
+      const key = `${title}::${parsed.date}`;
+      if (parsed.date < today || seen.has(key)) continue;
+      seen.add(key);
+
+      const isBockenheim = /\bbockenheim-indicator\b[^>]*>\s*[^<\s]/.test(card);
+      const kind = stripHtml(card.match(/<p class="ho-sd-metadata">([\s\S]*?)<\/p>/)?.[1] ?? "").trim();
+      events.push({
+        title,
+        date: parsed.date,
+        time: parsed.time,
+        end_time: null,
+        end_date: parsed.end_date,
+        description: stripHtml(card.match(/ho-sd-teaser-copy-small">([\s\S]*?)<\/div>/)?.[1] ?? "").trim() || null,
+        detail_url: normalizeUrl(card.match(/<a\s+href="([^"]+)"/)?.[1] ?? null, endpoint),
+        image_url: null,
+        price: null,
+        category: classifyEvent(title, null) || classifyEvent(kind, null) || null,
+        museum_slug_override: isBockenheim ? "schirn-in-bockenheim" : undefined,
+      });
+    }
   }
+  if (dated === 0) throw new Error("schirn: no dated event cards on /programm/, markup changed");
   return events;
 }
 

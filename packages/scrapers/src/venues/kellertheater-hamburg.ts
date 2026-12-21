@@ -6,7 +6,7 @@ const SPIELPLAN_URL = "https://kellertheater.de/spielplan/";
 const UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36";
 
 const ARTICLE_SPLIT = '<article class="mec-event-article';
-const LINK_RE = /<h4\s+class="mec-event-title">\s*<a[^>]+href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/;
+const LINK_RE = /<h[2-6]\s+class="mec-event-title">\s*<a[^>]+href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/;
 const OCCURRENCE_RE = /[?&]occurrence=(\d{4}-\d{2}-\d{2})/;
 const TIME_RE = /<span\s+class="mec-start-time">(\d{1,2}):(\d{2})<\/span>/;
 const ORGANIZER_RE = /<li\s+class="mec-organizer-item"><span>([\s\S]*?)<\/span><\/li>/g;
@@ -32,7 +32,11 @@ export async function scrapeKellertheaterHamburg(): Promise<VenueScrapeResult> {
   const events: CanonicalScrapedEvent[] = [];
   const seen = new Set<string>();
 
-  for (const article of html.split(ARTICLE_SPLIT).slice(1)) {
+  const articles = html.split(ARTICLE_SPLIT).slice(1);
+  if (articles.length > 0 && !articles.some((a) => LINK_RE.test(a))) {
+    throw new Error("kellertheater-hamburg: calendar articles without a title link, markup changed");
+  }
+  for (const article of articles) {
     const link = article.match(LINK_RE);
     if (!link) continue;
     const href = decodeEntities(link[1]);

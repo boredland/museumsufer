@@ -1,136 +1,109 @@
-import { toBerlinDate, toBerlinTime, todayIso } from "@museumsufer/core/date";
+import { decodeEntities, todayIso } from "@museumsufer/core";
 import { stripHtml } from "@museumsufer/core/html";
-import type { CanonicalScrapedEvent, VenueScrapeResult } from "../types";
-
-const UA = "Mozilla/5.0 (compatible; Museumsufer/1.0)";
-
-interface TribeConfig {
-  /** Our internal source slug for the hub. */
-  slug: string;
-  /** Display name for the venue. */
-  name: string;
-  /** Base URL of the WordPress site. */
-  base: string;
-}
-
-const VENUES: TribeConfig[] = [
-  {
-    slug: "kammerspiele-wiesbaden",
-    name: "Kammerspiele Wiesbaden",
-    base: "https://www.kammerspiele-wiesbaden.de",
-  },
-  {
-    slug: "kuenstlerhaus43",
-    name: "kuenstlerhaus43",
-    base: "https://kuenstlerhaus43.de",
-  },
-];
+import type { CanonicalScrapedEvent, ScrapedLabel, VenueScrapeResult } from "../types";
 
 /**
- * Generic Tribe Events (The Events Calendar) REST API scraper. Each
- * WordPress site running the plugin exposes events at:
- *   /wp-json/tribe/events/v1/events?per_page=100&start_date={today}
+ * Venues on WordPress with "The Events Calendar", which serves its programme at
+ * `/wp-json/tribe/events/v1/events`.
  *
- * We query each configured venue and expand the results into
- * CanonicalScrapedEvents with date, time, title, description, image,
- * and detail/ticket URLs.
+ * `start_date` is the wall-clock time the venue typed in, whatever the site's
+ * `timezone` says (halbNeun's is set to UTC+0), so it is read as text. Turning
+ * it into a `Date` would shift it by the offset of the machine that scrapes.
  */
-export async function scrapeTribeEvents(): Promise<VenueScrapeResult[]> {
+const UA = "Mozilla/5.0 (compatible; Museumsufer/1.0)";
+const PAGE_SIZE = 50;
+/** Bounds a runaway pager; the two houses need two pages each. */
+const MAX_PAGES = 10;
+
+interface TribeVenue {
+  slug: string;
+  name: string;
+  base: string;
+  labels: (title: string) => ScrapedLabel[];
+}
+
+const label = (name: string, confidence: number): ScrapedLabel => ({
+  label: name,
+  confidence,
+  classifier: "scraper-hardcoded",
+});
+
+const KAMMERSPIELE_WIESBADEN: TribeVenue = {
+  slug: "kammerspiele-wiesbaden",
+  name: "Kammerspiele Wiesbaden",
+  base: "https://www.kammerspiele-wiesbaden.de",
+  labels: () => [label("stage:theater", 0.95)],
+};
+
+/** Cabaret stage with some children's theatre; concerts are only recognisable by title. */
+const HALBNEUN: TribeVenue = {
+  slug: "halbneun-theater",
+  name: "halbNeun Theater",
+  base: "https://halbneuntheater.de",
+  labels: (title) => {
+    if (/^kindertheater/i.test(title)) return [label("stage:theater", 0.95)];
+    if (/\btribute\b|folk rock|johnny cash|\bkonzert\b/i.test(title)) return [label("music:pop", 0.8)];
+    return [label("stage:kabarett", 0.85)];
+  },
+};
+
+export const scrapeKammerspieleWiesbaden = () => scrapeTribe(KAMMERSPIELE_WIESBADEN);
+export const scrapeHalbneunTheater = () => scrapeTribe(HALBNEUN);
+
+async function scrapeTribe(venue: TribeVenue): Promise<VenueScrapeResult> {
   const today = todayIso();
+  const events: CanonicalScrapedEvent[] = [];
+  const seen = new Set<number>();
 
-  const results = await Promise.all(
-    VENUES.map(async (venue) => {
-      try {
-        const url = `${venue.base}/wp-json/tribe/events/v1/events?per_page=100&start_date=${today}`;
-        const res = await fetch(url, {
-          headers: { "User-Agent": UA, Accept: "application/json" },
-        });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const body = (await res.json()) as TribeResponse;
-        const raw = body.events ?? [];
+  for (let page = 1, pages = 1; page <= Math.min(pages, MAX_PAGES); page++) {
+    const res = await fetch(
+      `${venue.base}/wp-json/tribe/events/v1/events?per_page=${PAGE_SIZE}&page=${page}&start_date=${today}`,
+      { headers: { "User-Agent": UA, Accept: "application/json" } },
+    );
+    if (!res.ok) throw new Error(`${venue.slug} fetch failed: ${res.status}`);
+    const body = (await res.json()) as TribeResponse;
+    pages = body.total_pages ?? 1;
 
-        const events: CanonicalScrapedEvent[] = [];
-        const seen = new Set<string>();
+    for (const ev of body.events ?? []) {
+      const [date, clock] = ev.start_date.split(" ");
+      if (date < today || seen.has(ev.id)) continue;
+      seen.add(ev.id);
+      const [endDate, endClock] = (ev.end_date ?? "").split(" ");
+      const title = cleanText(ev.title);
 
-        for (const ev of raw) {
-          if (!ev.start_date) continue;
-          const start = new Date(ev.start_date.replace(" ", "T"));
-          if (isNaN(start.getTime())) continue;
-          const date = toBerlinDate(start);
-          const time = toBerlinTime(start);
+      events.push({
+        source_event_id: String(ev.id),
+        title,
+        description: cleanText(ev.description).slice(0, 2000) || null,
+        date,
+        time: ev.all_day ? null : clock.slice(0, 5),
+        // Without an end the plugin repeats the start.
+        end_time: !ev.all_day && endClock && `${endDate} ${endClock}` !== ev.start_date ? endClock.slice(0, 5) : null,
+        detail_url: ev.url,
+        ticket_url: ev.url,
+        image_url: ev.image ? (ev.image.url ?? null) : null,
+        price_min: parsePrice(ev.cost),
+        labels: venue.labels(title),
+      });
+    }
+  }
 
-          const endDate = ev.end_date ? new Date(ev.end_date.replace(" ", "T")) : null;
-          const endTime = endDate && !isNaN(endDate.getTime()) ? toBerlinTime(endDate) : null;
-
-          const dedupKey = `${ev.id}`;
-          if (seen.has(dedupKey)) continue;
-          seen.add(dedupKey);
-
-          const description = ev.description
-            ? stripHtml(ev.description).replace(/\s+/g, " ").trim().slice(0, 2000) || null
-            : null;
-
-          const cost = Number(ev.cost_details?.values?.[0]);
-          const priceMin = !isNaN(cost) && cost > 0 ? cost : null;
-
-          const venueRoom = ev.venue?.venue ?? null;
-
-          events.push({
-            source_event_id: String(ev.id),
-            title: ev.title.trim(),
-            description,
-            date,
-            time,
-            end_time: endTime && endTime !== time ? endTime : null,
-            detail_url: ev.url,
-            ticket_url: ev.url, // Tribe events often have info+booking on same page
-            image_url: ev.image?.url ?? null,
-            price_min: priceMin,
-            venue_room: venueRoom,
-            labels: buildLabels(ev.title, ev.categories?.[0]?.name ?? null),
-          });
-        }
-
-        return {
-          source_slug: venue.slug,
-          display_name: venue.name,
-          events,
-        };
-      } catch (err) {
-        console.warn(`_tribe-events ${venue.slug}: ${err instanceof Error ? err.message : String(err)}`);
-        return { source_slug: venue.slug, display_name: venue.name, events: [] };
-      }
-    }),
-  );
-
-  return results;
+  return { source_slug: venue.slug, display_name: venue.name, events };
 }
 
-function buildLabels(
-  title: string,
-  category: string | null,
-): Array<{ label: string; confidence: number; classifier: "scraper-hardcoded" }> {
-  const labels: Array<{ label: string; confidence: number; classifier: "scraper-hardcoded" }> = [
-    { label: "stage:theater", confidence: 0.95, classifier: "scraper-hardcoded" },
-  ];
-  const t = title.toLowerCase();
-  if (t.includes("konzert") || t.includes("musik") || t.includes("jazz") || t.includes("liederabend")) {
-    labels.push({ label: "music:concert", confidence: 0.7, classifier: "scraper-hardcoded" });
-  }
-  if (t.includes("lesung") || t.includes("vortrag") || t.includes("gespräch") || t.includes("diskussion")) {
-    labels.push({ label: "talk:lecture", confidence: 0.7, classifier: "scraper-hardcoded" });
-  }
-  if (t.includes("comedy") || t.includes("kabarett") || t.includes("show")) {
-    labels.push({ label: "stage:comedy", confidence: 0.7, classifier: "scraper-hardcoded" });
-  }
-  return labels;
+function cleanText(html: string): string {
+  return decodeEntities(stripHtml(html)).replace(/\s+/g, " ").trim();
 }
 
-// ─── Tribe API types ─────────────────────────────────────────────────────
+/** "25.20 €", "25,20 €", " €11,00". */
+function parsePrice(cost: string | undefined): number | null {
+  const amount = Number(cost?.match(/\d+(?:[.,]\d{1,2})?/)?.[0].replace(",", "."));
+  return amount > 0 ? amount : null;
+}
 
 interface TribeResponse {
   events?: TribeEvent[];
-  total?: number;
+  total_pages?: number;
 }
 
 interface TribeEvent {
@@ -138,10 +111,10 @@ interface TribeEvent {
   title: string;
   description: string;
   url: string;
+  /** "2027-01-08 20:30:00", local to the venue. */
   start_date: string;
-  end_date: string;
-  image?: { url?: string } | null;
-  cost_details?: { values?: number[] } | null;
-  venue?: { venue?: string } | null;
-  categories?: Array<{ name?: string }> | null;
+  end_date?: string;
+  all_day?: boolean;
+  image?: { url?: string } | false;
+  cost?: string;
 }

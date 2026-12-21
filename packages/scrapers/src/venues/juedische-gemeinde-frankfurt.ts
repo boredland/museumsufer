@@ -1,8 +1,10 @@
 import { classifyEvent, classifyTalk, detectTalkLanguage } from "@museumsufer/classify";
-import { toBerlinDate, toBerlinTime, todayIso } from "@museumsufer/core/date";
+import { dateOffset, toBerlinDate, toBerlinTime, todayIso } from "@museumsufer/core/date";
 import type { CanonicalScrapedEvent, VenueScrapeResult } from "../types";
 
 const API_URL = "https://jg-ffm.de/api/events.json";
+/** The programme is published about half a year ahead. */
+const HORIZON_DAYS = 270;
 /** Community-internal categories: synagogue services, social/advice sessions,
  *  school and seniors' groups. Everything else is public programming. */
 const INTERNAL_CATEGORIES = new Set(["Religiöses Leben", "Beratung & Soziales", "Senioren", "Schule & Erziehung"]);
@@ -18,12 +20,15 @@ interface JgEvent {
   title: string;
   start: string;
   end: string;
-  category: { title: string };
+  allDay?: boolean;
+  category: { title: string } | null;
 }
 
 /**
- * jg-ffm.de's `/api/events.json` returns the full calendar — concerts,
- * exhibitions, talks, screenings. We label each event from the classifier
+ * jg-ffm.de's `/api/events.json` returns the calendar — concerts, exhibitions,
+ * talks, screenings. It has to be asked the way the site's own calendar does,
+ * with a POSTed start/end range: a plain GET answers 200 with a list that
+ * stops in October 2026. We label each event from the classifier
  * pass and let consumer apps choose by namespace. (Previously this scraper
  * dropped non-talks; the hub keeps them with their actual labels.)
  *
@@ -38,12 +43,25 @@ interface JgEvent {
 export async function scrapeJuedischeGemeinde(): Promise<VenueScrapeResult> {
   const today = todayIso();
   const res = await fetch(API_URL, {
-    headers: { "User-Agent": UA, Accept: "application/json" },
+    method: "POST",
+    headers: { "User-Agent": UA, Accept: "application/json", "Content-Type": "application/json" },
+    body: JSON.stringify({ start: today, end: dateOffset(HORIZON_DAYS) }),
   });
   if (!res.ok) throw new Error(`jg-ffm fetch failed: ${res.status}`);
 
   const events: JgEvent[] = await res.json();
+  // Weekly services fill every range, so an empty answer is a broken request.
+  if (events.length === 0) throw new Error("jg-ffm: calendar range came back empty");
   const out: CanonicalScrapedEvent[] = [];
+
+  // A multi-day all-day event comes as one item per day; `lastDay` closes the run.
+  const lastDay = new Map<number, string>();
+  for (const e of events) {
+    if (!e.allDay) continue;
+    const day = toBerlinDate(new Date(e.start));
+    if (day > (lastDay.get(e.id) ?? "")) lastDay.set(e.id, day);
+  }
+  const allDaySeen = new Set<number>();
 
   for (const e of events) {
     // The API returns UTC timestamps (suffix Z) — convert to Berlin time so
@@ -51,7 +69,12 @@ export async function scrapeJuedischeGemeinde(): Promise<VenueScrapeResult> {
     const start = new Date(e.start);
     if (Number.isNaN(start.getTime())) continue;
     const date = toBerlinDate(start);
-    if (date < today) continue;
+    const endDate = e.allDay ? (lastDay.get(e.id) ?? date) : date;
+    if (endDate < today) continue;
+    if (e.allDay) {
+      if (allDaySeen.has(e.id)) continue;
+      allDaySeen.add(e.id);
+    }
 
     const catTitle = e.category?.title?.replace(/\u00A0/g, " ") ?? "";
     if (INTERNAL_CATEGORIES.has(catTitle)) continue;
@@ -98,6 +121,7 @@ export async function scrapeJuedischeGemeinde(): Promise<VenueScrapeResult> {
       title: e.title,
       date,
       time,
+      end_date: endDate > date ? endDate : null,
       detail_url: e.url,
       raw_category: catTitle,
       language: detectTalkLanguage(e.title),
