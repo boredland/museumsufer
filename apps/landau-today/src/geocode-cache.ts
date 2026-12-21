@@ -298,6 +298,7 @@ export const GEOCODE_CACHE: Record<string, [number, number]> = {
   "jugendstil-festhalle|landau/pfalz": [49.195785, 8.120557],
   "jugendstilhotel trifels gmbh & co kg|annweiler-bindersbach": [49.205445, 7.966259],
   "jugendtreff am danziger platz|landau in der pfalz": [49.198283, 8.112344],
+  "jugendwerk st. josef (theatersaal)|landau in der pfalz": [49.198283, 8.112344],
   "jugendwerk st. josef|landau in der pfalz": [49.197114, 8.154189],
   "kaiserbacher mühle|klingenmünster": [49.156755, 8.01016],
   "kalmitbad|maikammer": [49.301573, 8.133498],

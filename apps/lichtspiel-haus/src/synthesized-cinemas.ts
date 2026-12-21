@@ -84,6 +84,15 @@ export const SYNTHESIZED_CINEMAS: CinemaConfig[] = [
     website_url: "https://www.botschaftderwildtiere.de",
   },
   {
+    slug: "cafe-mutz",
+    name: "Café Mutz",
+    address: "",
+    lat: 50.1726,
+    lon: 8.6357,
+    city: "frankfurt",
+    website_url: "https://www.cafemutz.de",
+  },
+  {
     slug: "cinema-wuppertal",
     name: "Cinema Wuppertal",
     address: "",
@@ -109,6 +118,15 @@ export const SYNTHESIZED_CINEMAS: CinemaConfig[] = [
     lon: 8.6508,
     city: "darmstadt",
     website_url: "https://www.kinopolis.de",
+  },
+  {
+    slug: "dai-heidelberg",
+    name: "DAI Heidelberg",
+    address: "",
+    lat: 49.409,
+    lon: 8.689,
+    city: "heidelberg",
+    website_url: "https://dai-heidelberg.de",
   },
   {
     slug: "das-lumen-filmtheater-solingen",
@@ -217,6 +235,15 @@ export const SYNTHESIZED_CINEMAS: CinemaConfig[] = [
     lon: 8.689,
     city: "heidelberg",
     website_url: "https://www.kinoheld.de",
+  },
+  {
+    slug: "karlstorbahnhof",
+    name: "Karlstorbahnhof Heidelberg",
+    address: "",
+    lat: 49.3958,
+    lon: 8.6918,
+    city: "heidelberg",
+    website_url: "https://www.karlstorbahnhof.de",
   },
   {
     slug: "karlstorkino",
