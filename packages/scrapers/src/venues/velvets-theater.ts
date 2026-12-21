@@ -10,6 +10,9 @@ import { scrapeReservixVenue } from "./_reservix";
  * Velvets sells every performance through Reservix, so we read the listing
  * there instead: same dated performances, plus ticket URLs and prices the
  * Jimdo page never carried.
+ *
+ * Re-checked 21 Dec 2026: a plain self-named User-Agent gets the page from a home
+ * connection, but still a 403 from GitHub Actions.
  */
 export async function scrapeVelvetsTheater(): Promise<VenueScrapeResult> {
   return scrapeReservixVenue({
