@@ -22,7 +22,7 @@ export const VENUE_NAMES: Readonly<Record<string, string>> = {
   "autocine-star-valencia": "Autocine Star",
   "autorenbuchhandlung-marx": "Autorenbuchhandlung Marx",
   "b-movie": "B-Movie",
-  "bach-wiesbaden": "Wiesbadener Bachwochen",
+  "bach-wiesbaden": "Schiersteiner Kantorei",
   "bad-homburger-schlosskonzerte": "Bad Homburger Schlosskonzerte",
   "bad-soden": "Bad Sodener Kammerkonzerte",
   "bad-vilbel-open-air-kino": "Open-Air-Kino Bad Vilbel",
