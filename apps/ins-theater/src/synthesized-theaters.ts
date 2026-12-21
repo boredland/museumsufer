@@ -1039,7 +1039,7 @@ export const SYNTHESIZED_THEATERS: TheaterConfig[] = [
     lat: 49.4119,
     lon: 8.709,
     city: "heidelberg",
-    website_url: "https://zimmertheaterheidelberg.reservix.de",
+    website_url: "https://www.zimmertheaterhd.de",
     ticketing_provider: null,
   },
 ];

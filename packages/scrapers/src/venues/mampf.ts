@@ -1,6 +1,7 @@
 import { classifyMusic } from "@museumsufer/classify";
 import { decodeEntities, slugify, todayIso, truncate } from "@museumsufer/core";
 import type { CanonicalScrapedEvent, VenueScrapeResult } from "../types";
+import { pdfLines } from "./_pdf-lines";
 
 const BASE = "https://www.mampf-jazz.com";
 const PROGRAMME_PAGE = `${BASE}/tickets`;
@@ -88,7 +89,11 @@ export async function scrapeMampf(): Promise<VenueScrapeResult> {
       venue_room: null,
       raw_category: "music",
       labels: [
-        { label: `music:${classifyMusic(title, null, description, "jazz")}`, confidence: 0.9, classifier: "scraper-hardcoded" },
+        {
+          label: `music:${classifyMusic(title, null, description, "jazz")}`,
+          confidence: 0.9,
+          classifier: "scraper-hardcoded",
+        },
       ],
     });
   }
@@ -121,30 +126,4 @@ function parseEntries(lines: string[]): Entry[] {
     }
   }
   return entries.filter((e) => e.title);
-}
-
-/**
- * pdf.js marks line ends on text items; joining on those keeps one visual
- * line per array entry. unpdf is imported lazily because this package's index
- * is also pulled into the app Workers, which never scrape; a static import
- * would make every Worker initialise pdf.js at module load.
- */
-async function pdfLines(data: Uint8Array): Promise<string[]> {
-  const { getDocumentProxy } = await import("unpdf");
-  const doc = await getDocumentProxy(data);
-  const lines: string[] = [];
-  for (let p = 1; p <= doc.numPages; p++) {
-    const content = await (await doc.getPage(p)).getTextContent();
-    let current = "";
-    for (const item of content.items) {
-      if (!("str" in item)) continue;
-      current += item.str;
-      if (item.hasEOL) {
-        lines.push(current);
-        current = "";
-      }
-    }
-    if (current) lines.push(current);
-  }
-  return lines.map((l) => l.replace(/\s+/g, " ").trim()).filter(Boolean);
 }
