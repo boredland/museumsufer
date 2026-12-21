@@ -1,8 +1,8 @@
-import { handleContactRequest, securityHeaders } from "@museumsufer/core";
+import { dispatchDigest, handleContactRequest, scheduleForNow, securityHeaders } from "@museumsufer/core";
 import { Hono } from "hono";
 import { isCategorySlug } from "./categories";
 import { todayIso } from "./date";
-import { dispatchDigest, scheduleForNow } from "./digest";
+import { DIGEST } from "./digest";
 import { renderPage, renderPartial } from "./frontend";
 import { detectLocale, getTranslations } from "./i18n";
 import { handleImageProxy } from "./image-proxy";
@@ -187,6 +187,6 @@ export default {
   async scheduled(_event: ScheduledEvent, env: Env, ctx: ExecutionContext) {
     const schedule = scheduleForNow(new Date());
     if (!schedule) return;
-    ctx.waitUntil(dispatchDigest(env, schedule));
+    ctx.waitUntil(dispatchDigest(env, schedule, DIGEST));
   },
 };

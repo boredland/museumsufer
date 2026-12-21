@@ -258,7 +258,7 @@ const de: Translations = {
     },
     {
       q: "Wie funktionieren die Push-Mitteilungen?",
-      a: "Push-Mitteilungen lassen sich über die »Push-Digest«-Schaltfläche oder den Link im Footer abonnieren. Drei Zeitfenster stehen zur Wahl: morgens (07:00 Uhr), nachmittags (17:00 Uhr) und ein wöchentlicher Sonntagsüberblick (09:00 Uhr). Optional lassen sich die Mitteilungen auf bestimmte Genres einschränken. Die Anmeldung ist anonym — kein Konto, keine E-Mail — und jederzeit kündbar. Auf iOS muss die Seite vorher als Web-App zum Home-Bildschirm hinzugefügt werden.",
+      a: "Push-Mitteilungen lassen sich über die »Push-Digest«-Schaltfläche oder den Link im Footer abonnieren. Drei Zeitfenster stehen zur Wahl: morgens (07:00 Uhr), nachmittags (16:00 Uhr) und ein wöchentlicher Sonntagsüberblick (09:00 Uhr). Optional lassen sich die Mitteilungen auf bestimmte Genres einschränken. Die Anmeldung ist anonym — kein Konto, keine E-Mail — und jederzeit kündbar. Auf iOS muss die Seite vorher als Web-App zum Home-Bildschirm hinzugefügt werden.",
     },
   ],
 };
@@ -392,7 +392,7 @@ const en: Translations = {
     },
     {
       q: "How do push notifications work?",
-      a: 'Subscribe via the "Push Digest" button or the footer link. Three time slots are available: morning (07:00), afternoon (17:00) and a weekly Sunday overview (09:00). Notifications can optionally be restricted to specific genres. Sign-up is anonymous — no account, no email — and can be cancelled at any time. On iOS, the site must first be added to the home screen as a web app.',
+      a: 'Subscribe via the "Push Digest" button or the footer link. Three time slots are available: morning (07:00), afternoon (16:00) and a weekly Sunday overview (09:00). Notifications can optionally be restricted to specific genres. Sign-up is anonymous — no account, no email — and can be cancelled at any time. On iOS, the site must first be added to the home screen as a web app.',
     },
   ],
 };
@@ -527,7 +527,7 @@ const fr: Translations = {
     },
     {
       q: "Comment fonctionnent les notifications push ?",
-      a: "Il est possible de s'abonner aux notifications push via le bouton « Push-Digest » ou le lien dans le pied de page. Trois plages horaires sont disponibles : le matin (07h00), l'après-midi (17h00) et un aperçu hebdomadaire le dimanche (09h00). En option, il est possible de limiter les notifications à certains genres. L'inscription est anonyme — pas de compte, pas d'e-mail — et résiliable à tout moment. Sur iOS, le site doit d'abord être ajouté à l'écran d'accueil en tant qu'application web.",
+      a: "Il est possible de s'abonner aux notifications push via le bouton « Push-Digest » ou le lien dans le pied de page. Trois plages horaires sont disponibles : le matin (07h00), l'après-midi (16h00) et un aperçu hebdomadaire le dimanche (09h00). En option, il est possible de limiter les notifications à certains genres. L'inscription est anonyme — pas de compte, pas d'e-mail — et résiliable à tout moment. Sur iOS, le site doit d'abord être ajouté à l'écran d'accueil en tant qu'application web.",
     },
   ],
 };
@@ -663,7 +663,7 @@ const es: Translations = {
     },
     {
       q: "¿Cómo funcionan las notificaciones push?",
-      a: "Puedes suscribirte con el botón «Resumen push» o con el enlace del pie de página. Hay tres franjas: por la mañana (07:00), por la tarde (17:00) y un resumen semanal el domingo (09:00). Opcionalmente, las notificaciones se pueden limitar a determinados géneros. El registro es anónimo — sin cuenta ni correo electrónico — y se puede cancelar en cualquier momento. En iOS, primero hay que añadir el sitio a la pantalla de inicio como aplicación web.",
+      a: "Puedes suscribirte con el botón «Resumen push» o con el enlace del pie de página. Hay tres franjas: por la mañana (07:00), por la tarde (16:00) y un resumen semanal el domingo (09:00). Opcionalmente, las notificaciones se pueden limitar a determinados géneros. El registro es anónimo — sin cuenta ni correo electrónico — y se puede cancelar en cualquier momento. En iOS, primero hay que añadir el sitio a la pantalla de inicio como aplicación web.",
     },
   ],
 };

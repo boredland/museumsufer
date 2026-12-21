@@ -1,5 +1,7 @@
 {
   "extends": "@museumsufer/tsconfig/worker.json",
+  // Repeated from the preset: `bun test` does not follow a package `extends`.
+  "compilerOptions": { "jsx": "react-jsx", "jsxImportSource": "hono/jsx" },
   "include": ["src/**/*.ts", "src/**/*.tsx"],
   "exclude": ["node_modules", ".wrangler"]
 }

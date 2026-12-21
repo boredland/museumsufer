@@ -14,7 +14,8 @@
     "scrape": "bun scripts/scrape.ts",
     "lint": "biome check src/ scripts/",
     "lint:fix": "biome check --write src/ scripts/",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "bun test"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "^5.2.8",

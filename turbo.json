@@ -24,6 +24,11 @@
       "inputs": ["src/**", "scripts/**", "tsconfig.json"],
       "outputs": []
     },
+    "test": {
+      "dependsOn": ["^build"],
+      "inputs": ["src/**", "scripts/**", "test/**", "migrations/**", "tsconfig.json", "package.json"],
+      "outputs": []
+    },
     "deploy": {
       "cache": false,
       "dependsOn": ["build"]

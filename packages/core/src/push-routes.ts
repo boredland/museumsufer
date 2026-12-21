@@ -69,8 +69,11 @@ export function handlePushKeyRequest(env: PushEnv): Response {
 /**
  * POST /api/push/subscribe — upserts one row per schedule and prunes rows
  * outside the new schedule set so the modal stays authoritative.
+ *
+ * `city` is the subdomain the visitor subscribed on. Multi-city apps pass it;
+ * single-city apps omit it and need no `city` column.
  */
-export async function handlePushSubscribeRequest(request: Request, env: PushEnv): Promise<Response> {
+export async function handlePushSubscribeRequest(request: Request, env: PushEnv, city?: string): Promise<Response> {
   const body = await request.json().catch(() => null);
   const parsed = parseSubscriptionBody(body);
   if (typeof parsed === "string") return Response.json({ error: parsed }, { status: 400 });
@@ -79,15 +82,15 @@ export async function handlePushSubscribeRequest(request: Request, env: PushEnv)
   const filtersJson = parsed.filters ? JSON.stringify(parsed.filters) : null;
   const stmts = parsed.schedules.map((schedule) =>
     env.DB.prepare(
-      `INSERT INTO push_subscriptions (endpoint, p256dh, auth, schedule, user_agent, filters_json)
-       VALUES (?1, ?2, ?3, ?4, ?5, ?6)
+      `INSERT INTO push_subscriptions (endpoint, p256dh, auth, schedule, user_agent, filters_json${city ? ", city" : ""})
+       VALUES (?1, ?2, ?3, ?4, ?5, ?6${city ? ", ?7" : ""})
        ON CONFLICT (endpoint, schedule) DO UPDATE SET
          p256dh = excluded.p256dh,
          auth = excluded.auth,
          user_agent = excluded.user_agent,
-         filters_json = excluded.filters_json,
+         filters_json = excluded.filters_json,${city ? "\n         city = excluded.city," : ""}
          failed_at = NULL`,
-    ).bind(parsed.endpoint, parsed.p256dh, parsed.auth, schedule, ua, filtersJson),
+    ).bind(parsed.endpoint, parsed.p256dh, parsed.auth, schedule, ua, filtersJson, ...(city ? [city] : [])),
   );
 
   const keepList = parsed.schedules.map((s) => `'${s}'`).join(",");

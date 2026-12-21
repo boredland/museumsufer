@@ -7,6 +7,7 @@ import {
   dateFormatter,
   digestScheduleLabel,
   type FaqItem,
+  jsonLdSafe,
   LLM_SERVICES,
   langSwitchItems,
   servesCity,
@@ -922,5 +923,5 @@ function buildEventSchema(data: InitialData): string {
 
   if (schemas.length === 0) return "";
   const wrapper = { "@context": "https://schema.org", "@graph": schemas };
-  return JSON.stringify(wrapper);
+  return jsonLdSafe(wrapper);
 }

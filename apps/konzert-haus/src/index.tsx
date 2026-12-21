@@ -1,9 +1,9 @@
-import { dateOffset, securityHeaders, todayIso } from "@museumsufer/core";
+import { dateOffset, dispatchDigest, scheduleForNow, securityHeaders, todayIso } from "@museumsufer/core";
 import { cityMiddleware } from "@museumsufer/core/city-routing";
 import { hostKeyedCache } from "@museumsufer/core/host-cache";
 import { type Context, Hono } from "hono";
 import { getDatesWithEvents, getEventsForDate } from "./db";
-import { dispatchDigest, scheduleForNow } from "./digest";
+import { DIGEST } from "./digest";
 import { renderPage, renderProgrammePartial } from "./frontend";
 import { detectLocale, getTranslations, localizeTranslations } from "./i18n";
 import { handleImageProxy } from "./image-proxy";
@@ -170,6 +170,6 @@ export default {
   async scheduled(_event: ScheduledEvent, env: Env, ctx: ExecutionContext) {
     const schedule = scheduleForNow(new Date());
     if (!schedule) return;
-    ctx.waitUntil(dispatchDigest(env, schedule));
+    ctx.waitUntil(dispatchDigest(env, schedule, DIGEST));
   },
 };

@@ -1,20 +1,12 @@
-import { berlinHour, berlinWeekday, sendPush, type VapidKeys } from "@museumsufer/core";
+import {
+  type DigestOptions,
+  EVENING_FROM,
+  museumUrl,
+  type NotificationPayload,
+  type PushSchedule,
+} from "@museumsufer/core";
 import { todayIso } from "./date";
 import { getEventsForDate, getEventsForRange, getExhibitionsForDate } from "./queries";
-import type { Env } from "./types";
-
-export type Schedule = "morning" | "afternoon" | "weekly";
-
-const APP_URL = "https://museumsufer.app";
-
-interface SubRow {
-  id: number;
-  endpoint: string;
-  p256dh: string;
-  auth: string;
-  schedule: Schedule;
-  filters_json: string | null;
-}
 
 interface MuseumsFilters {
   categories?: string[];
@@ -41,29 +33,16 @@ function withinCategories<T extends { category?: string }>(items: T[], filters: 
   return items.filter((i) => i.category != null && allowed.has(i.category));
 }
 
-export function scheduleForNow(now: Date): Schedule | null {
-  const h = berlinHour(now);
-  const wd = berlinWeekday(now);
-  if (wd === 0 && h === 9) return "weekly";
-  if (h === 7) return "morning";
-  if (h === 16) return "afternoon";
-  return null;
-}
-
-interface NotificationPayload {
-  title: string;
-  body: string;
-  url: string;
-  tag: string;
-}
-
 function formatTime(t: string | undefined): string {
   return t ? t.slice(0, 5) : "";
 }
 
-async function buildMorningPayload(filters: MuseumsFilters | null): Promise<NotificationPayload | null> {
+async function buildMorningPayload(city: string, filters: MuseumsFilters | null): Promise<NotificationPayload | null> {
   const date = todayIso();
-  const [allEvents, allExhibitions] = await Promise.all([getEventsForDate(date), getExhibitionsForDate(date)]);
+  const [allEvents, allExhibitions] = await Promise.all([
+    getEventsForDate(date, city),
+    getExhibitionsForDate(date, city),
+  ]);
   const events = withinCategories(allEvents, filters);
   const exhibitions = allExhibitions;
   if (events.length === 0 && exhibitions.length === 0) return null;
@@ -88,32 +67,35 @@ async function buildMorningPayload(filters: MuseumsFilters | null): Promise<Noti
   return {
     title,
     body: parts.join(" · "),
-    url: `${APP_URL}/?date=${date}`,
+    url: `${museumUrl(city)}/?date=${date}`,
     tag: `morning-${date}`,
   };
 }
 
-async function buildAfternoonPayload(filters: MuseumsFilters | null): Promise<NotificationPayload | null> {
+async function buildAfternoonPayload(
+  city: string,
+  filters: MuseumsFilters | null,
+): Promise<NotificationPayload | null> {
   const date = todayIso();
-  const events = withinCategories(await getEventsForDate(date), filters);
-  const evening = events.filter((e) => e.time && e.time >= "16:30");
+  const events = withinCategories(await getEventsForDate(date, city), filters);
+  const evening = events.filter((e) => e.time && e.time >= EVENING_FROM);
   if (evening.length === 0) return null;
   const sample = evening.slice(0, 3).map((e) => `${formatTime(e.time)} ${e.title}`);
   const body = evening.length <= 3 ? sample.join(" · ") : `${sample.join(" · ")} +${evening.length - 3} weitere`;
   return {
     title: `Heute Abend: ${evening.length} Veranstaltung${evening.length === 1 ? "" : "en"}`,
     body,
-    url: `${APP_URL}/?date=${date}`,
+    url: `${museumUrl(city)}/?date=${date}`,
     tag: `afternoon-${date}`,
   };
 }
 
-async function buildWeeklyPayload(filters: MuseumsFilters | null): Promise<NotificationPayload | null> {
+async function buildWeeklyPayload(city: string, filters: MuseumsFilters | null): Promise<NotificationPayload | null> {
   const from = todayIso();
   const toDate = new Date(`${from}T12:00:00Z`);
   toDate.setUTCDate(toDate.getUTCDate() + 6);
   const to = toDate.toISOString().slice(0, 10);
-  const events = withinCategories(await getEventsForRange(from, to), filters);
+  const events = withinCategories(await getEventsForRange(from, to, city), filters);
   if (events.length === 0) return null;
   const byDate = new Map<string, number>();
   for (const e of events) byDate.set(e.date, (byDate.get(e.date) ?? 0) + 1);
@@ -121,86 +103,22 @@ async function buildWeeklyPayload(filters: MuseumsFilters | null): Promise<Notif
   return {
     title: `Diese Woche: ${events.length} Veranstaltungen`,
     body: peak ? `Höhepunkt ${peak[0]}: ${peak[1]} Veranstaltungen` : "Wochenüberblick verfügbar",
-    url: `${APP_URL}/?date=${from}`,
+    url: `${museumUrl(city)}/?date=${from}`,
     tag: `weekly-${from}`,
   };
 }
 
-async function buildPayload(schedule: Schedule, filters: MuseumsFilters | null): Promise<NotificationPayload | null> {
-  if (schedule === "morning") return buildMorningPayload(filters);
-  if (schedule === "afternoon") return buildAfternoonPayload(filters);
-  return buildWeeklyPayload(filters);
+async function buildPayload(
+  schedule: PushSchedule,
+  city: string,
+  filters: MuseumsFilters | null,
+): Promise<NotificationPayload | null> {
+  if (schedule === "morning") return buildMorningPayload(city, filters);
+  if (schedule === "afternoon") return buildAfternoonPayload(city, filters);
+  return buildWeeklyPayload(city, filters);
 }
 
-function vapidFromEnv(env: Env): VapidKeys | null {
-  if (!env.VAPID_PUBLIC_KEY || !env.VAPID_PRIVATE_KEY) return null;
-  return {
-    publicKey: env.VAPID_PUBLIC_KEY,
-    privateKey: env.VAPID_PRIVATE_KEY,
-    subject: env.VAPID_SUBJECT ?? "mailto:feedback@ins.museum",
-  };
-}
-
-export async function dispatchDigest(env: Env, schedule: Schedule): Promise<void> {
-  const vapid = vapidFromEnv(env);
-  if (!vapid) {
-    console.warn("VAPID keys missing — skipping dispatch");
-    return;
-  }
-
-  const rows = await env.DB.prepare(
-    `SELECT id, endpoint, p256dh, auth, schedule, filters_json FROM push_subscriptions
-     WHERE schedule = ?1 AND failed_at IS NULL`,
-  )
-    .bind(schedule)
-    .all<SubRow>();
-
-  const subs = rows.results ?? [];
-  if (subs.length === 0) {
-    console.log(`No subscribers for ${schedule}`);
-    return;
-  }
-
-  const goneIds: number[] = [];
-  const sentIds: number[] = [];
-  let skipped = 0;
-
-  await Promise.all(
-    subs.map(async (sub) => {
-      const filters = parseFilters(sub.filters_json);
-      const payload = await buildPayload(schedule, filters);
-      if (!payload) {
-        skipped++;
-        return;
-      }
-      try {
-        const res = await sendPush(
-          { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
-          payload,
-          vapid,
-          { urgency: "normal", topic: schedule, ttl: 60 * 60 * 12 },
-        );
-        if (res.gone) goneIds.push(sub.id);
-        else if (res.ok) sentIds.push(sub.id);
-        else console.warn(`push ${sub.endpoint} → ${res.status} ${res.body ?? ""}`);
-      } catch (err) {
-        console.error(`push ${sub.endpoint} threw`, err);
-      }
-    }),
-  );
-
-  if (goneIds.length > 0) {
-    await env.DB.prepare(`DELETE FROM push_subscriptions WHERE id IN (${goneIds.map(() => "?").join(",")})`)
-      .bind(...goneIds)
-      .run();
-  }
-  if (sentIds.length > 0) {
-    await env.DB.prepare(
-      `UPDATE push_subscriptions SET last_sent_at = datetime('now')
-       WHERE id IN (${sentIds.map(() => "?").join(",")})`,
-    )
-      .bind(...sentIds)
-      .run();
-  }
-  console.log(`${schedule}: sent ${sentIds.length}, skipped ${skipped} (no matching events), pruned ${goneIds.length}`);
-}
+export const DIGEST: DigestOptions = {
+  defaultSubject: "mailto:feedback@ins.museum",
+  buildPayload: (schedule, city, filtersJson) => buildPayload(schedule, city, parseFilters(filtersJson)),
+};

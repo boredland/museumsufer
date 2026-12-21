@@ -2,6 +2,7 @@ import {
   buildIcsCalendar,
   buildRssFeed,
   buildUtm,
+  cityName,
   cityTimeZone,
   dateOffset,
   type IcsEventInput,
@@ -13,7 +14,6 @@ import {
 import { Hono } from "hono";
 import { type DayEvent, getEventById, getEventsInRange, getSourceBySlug } from "../db";
 import { type AppEnv, type Env, parseCategory } from "../types";
-import { APP_URL } from "./static";
 
 const app = new Hono<AppEnv>();
 
@@ -127,12 +127,11 @@ function buildRss(events: DayEvent[], city: string): string {
       description: parts.join(" — "),
     };
   });
-  const cityName = city === "hamburg" ? "Hamburg" : "Frankfurt";
   return buildRssFeed({
     title: "lehr.salon",
     link: appUrl,
     selfLink: `${appUrl}/feed.rss`,
-    description: `Vorträge & Diskussionen in ${cityName} — die nächsten 14 Tage`,
+    description: `Vorträge & Diskussionen in ${cityName(city, "de")} — die nächsten 14 Tage`,
     language: "de",
     items,
   });

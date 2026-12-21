@@ -1,21 +1,9 @@
-import { berlinHour, berlinWeekday, sendPush, type VapidKeys } from "@museumsufer/core";
+import { type DigestOptions, EVENING_FROM, type NotificationPayload, type PushSchedule } from "@museumsufer/core";
 import { isCategorySlug } from "./categories";
 import { todayIso } from "./date";
 import { getEventsForDate, getEventsForRange } from "./queries";
-import type { Env } from "./types";
-
-export type Schedule = "morning" | "afternoon" | "weekly";
 
 const APP_URL = "https://landau.today";
-
-interface SubRow {
-  id: number;
-  endpoint: string;
-  p256dh: string;
-  auth: string;
-  schedule: Schedule;
-  filters_json: string | null;
-}
 
 interface LandauFilters {
   categories?: string[];
@@ -34,22 +22,6 @@ function parseFilters(json: string | null): LandauFilters | null {
   } catch {
     return null;
   }
-}
-
-export function scheduleForNow(now: Date): Schedule | null {
-  const h = berlinHour(now);
-  const wd = berlinWeekday(now);
-  if (wd === 0 && h === 9) return "weekly";
-  if (h === 7) return "morning";
-  if (h === 16) return "afternoon";
-  return null;
-}
-
-interface NotificationPayload {
-  title: string;
-  body: string;
-  url: string;
-  tag: string;
 }
 
 function formatTime(t: string | undefined): string {
@@ -89,7 +61,7 @@ function buildMorningPayload(filters: LandauFilters | null): NotificationPayload
 function buildAfternoonPayload(filters: LandauFilters | null): NotificationPayload | null {
   const date = todayIso();
   const all = eventsMatchingFilters(getEventsForDate(date) as EventLike[], filters);
-  const evening = all.filter((e) => e.time && e.time >= "16:30");
+  const evening = all.filter((e) => e.time && e.time >= EVENING_FROM);
   if (evening.length === 0) return null;
   const sample = evening.slice(0, 3).map((e) => `${formatTime(e.time)} ${e.title}`);
   const body = evening.length <= 3 ? sample.join(" · ") : `${sample.join(" · ")} +${evening.length - 3} weitere`;
@@ -119,81 +91,13 @@ function buildWeeklyPayload(filters: LandauFilters | null): NotificationPayload 
   };
 }
 
-function buildPayload(schedule: Schedule, filters: LandauFilters | null): NotificationPayload | null {
+function buildPayload(schedule: PushSchedule, filters: LandauFilters | null): NotificationPayload | null {
   if (schedule === "morning") return buildMorningPayload(filters);
   if (schedule === "afternoon") return buildAfternoonPayload(filters);
   return buildWeeklyPayload(filters);
 }
 
-function vapidFromEnv(env: Env): VapidKeys | null {
-  if (!env.VAPID_PUBLIC_KEY || !env.VAPID_PRIVATE_KEY) return null;
-  return {
-    publicKey: env.VAPID_PUBLIC_KEY,
-    privateKey: env.VAPID_PRIVATE_KEY,
-    subject: env.VAPID_SUBJECT ?? "mailto:feedback@landau.today",
-  };
-}
-
-export async function dispatchDigest(env: Env, schedule: Schedule): Promise<void> {
-  const vapid = vapidFromEnv(env);
-  if (!vapid) {
-    console.warn("VAPID keys missing — skipping dispatch");
-    return;
-  }
-
-  const rows = await env.DB.prepare(
-    `SELECT id, endpoint, p256dh, auth, schedule, filters_json FROM push_subscriptions
-     WHERE schedule = ?1 AND failed_at IS NULL`,
-  )
-    .bind(schedule)
-    .all<SubRow>();
-
-  const subs = rows.results ?? [];
-  if (subs.length === 0) {
-    console.log(`No subscribers for ${schedule}`);
-    return;
-  }
-
-  const goneIds: number[] = [];
-  const sentIds: number[] = [];
-  let skipped = 0;
-
-  await Promise.all(
-    subs.map(async (sub) => {
-      const filters = parseFilters(sub.filters_json);
-      const payload = buildPayload(schedule, filters);
-      if (!payload) {
-        skipped++;
-        return;
-      }
-      try {
-        const res = await sendPush(
-          { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
-          payload,
-          vapid,
-          { urgency: "normal", topic: schedule, ttl: 60 * 60 * 12 },
-        );
-        if (res.gone) goneIds.push(sub.id);
-        else if (res.ok) sentIds.push(sub.id);
-        else console.warn(`push ${sub.endpoint} → ${res.status} ${res.body ?? ""}`);
-      } catch (err) {
-        console.error(`push ${sub.endpoint} threw`, err);
-      }
-    }),
-  );
-
-  if (goneIds.length > 0) {
-    await env.DB.prepare(`DELETE FROM push_subscriptions WHERE id IN (${goneIds.map(() => "?").join(",")})`)
-      .bind(...goneIds)
-      .run();
-  }
-  if (sentIds.length > 0) {
-    await env.DB.prepare(
-      `UPDATE push_subscriptions SET last_sent_at = datetime('now')
-       WHERE id IN (${sentIds.map(() => "?").join(",")})`,
-    )
-      .bind(...sentIds)
-      .run();
-  }
-  console.log(`${schedule}: sent ${sentIds.length}, skipped ${skipped} (no matching events), pruned ${goneIds.length}`);
-}
+export const DIGEST: DigestOptions = {
+  defaultSubject: "mailto:feedback@landau.today",
+  buildPayload: (schedule, _city, filtersJson) => buildPayload(schedule, parseFilters(filtersJson)),
+};

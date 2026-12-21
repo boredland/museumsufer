@@ -324,7 +324,7 @@ const de: Translations = {
     },
     {
       q: "Wie funktionieren die Push-Mitteilungen?",
-      a: "Über die »Push-Digest«-Schaltfläche oder den Footer-Link. Drei Zeitfenster: morgens (07:00 Uhr), nachmittags (17:00 Uhr) und ein wöchentlicher Sonntagsüberblick (09:00 Uhr). Optional lassen sich die Mitteilungen auf bestimmte Kinos einschränken. Anonym, jederzeit kündbar. Auf iOS muss die Seite vorher als Web-App zum Home-Bildschirm hinzugefügt werden.",
+      a: "Über die »Push-Digest«-Schaltfläche oder den Footer-Link. Drei Zeitfenster: morgens (07:00 Uhr), nachmittags (16:00 Uhr) und ein wöchentlicher Sonntagsüberblick (09:00 Uhr). Optional lassen sich die Mitteilungen auf bestimmte Kinos einschränken. Anonym, jederzeit kündbar. Auf iOS muss die Seite vorher als Web-App zum Home-Bildschirm hinzugefügt werden.",
     },
   ],
   tmdbAttributionLead: "Filmplakate & -beschreibungen via ",
@@ -488,7 +488,7 @@ const en: Translations = {
     },
     {
       q: "How do push notifications work?",
-      a: 'Subscribe via the "Push Digest" button or the footer link. Three time slots are available: morning (07:00), afternoon (17:00) and a weekly Sunday overview (09:00). Notifications can optionally be restricted to specific cinemas. Sign-up is anonymous — no account, no email — and can be cancelled at any time. On iOS, the site must first be added to the home screen as a web app.',
+      a: 'Subscribe via the "Push Digest" button or the footer link. Three time slots are available: morning (07:00), afternoon (16:00) and a weekly Sunday overview (09:00). Notifications can optionally be restricted to specific cinemas. Sign-up is anonymous — no account, no email — and can be cancelled at any time. On iOS, the site must first be added to the home screen as a web app.',
     },
   ],
   tmdbAttributionLead: "Posters & synopses via ",
@@ -654,7 +654,7 @@ const es: Translations = {
     },
     {
       q: "¿Cómo funcionan las notificaciones push?",
-      a: "Mediante el botón «Resumen por notificación» o el enlace del pie de página. Hay tres franjas: por la mañana (07:00), por la tarde (17:00) y un resumen semanal el domingo (09:00). Opcionalmente se pueden limitar a determinados cines. Es anónimo y se puede cancelar en cualquier momento. En iOS, la web debe añadirse antes a la pantalla de inicio como aplicación web.",
+      a: "Mediante el botón «Resumen por notificación» o el enlace del pie de página. Hay tres franjas: por la mañana (07:00), por la tarde (16:00) y un resumen semanal el domingo (09:00). Opcionalmente se pueden limitar a determinados cines. Es anónimo y se puede cancelar en cualquier momento. En iOS, la web debe añadirse antes a la pantalla de inicio como aplicación web.",
     },
   ],
   tmdbAttributionLead: "Carteles y sinopsis vía ",

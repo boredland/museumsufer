@@ -96,7 +96,7 @@ function DigestDialog({ tr }: { tr: Translations }) {
     <SharedDigestDialog
       schedules={[
         { value: "morning", label: tr.digestMorning, time: "07:00", desc: tr.digestMorningSub },
-        { value: "afternoon", label: tr.digestAfternoon, time: "17:00", desc: tr.digestAfternoonSub },
+        { value: "afternoon", label: tr.digestAfternoon, time: "16:00", desc: tr.digestAfternoonSub },
         { value: "weekly", label: tr.digestWeekly, time: "So 09:00", desc: tr.digestWeeklySub },
       ]}
       filterChips={CATEGORIES.map((c) => ({

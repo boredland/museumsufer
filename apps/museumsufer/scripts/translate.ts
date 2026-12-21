@@ -1,5 +1,5 @@
 import { fnv1a, logFail, logOk } from "@museumsufer/core";
-import { type DeeplConfig, translateText } from "@museumsufer/core/deepl";
+import { type DeeplConfig, DeeplError, translateText } from "@museumsufer/core/deepl";
 import { type SourceLang, sourceLangForCity } from "../src/source-lang";
 import type { ScrapeData, Translation } from "../src/types";
 
@@ -115,9 +115,12 @@ export async function translateTexts(opts: {
       });
       done.set(target, (done.get(target) ?? 0) + 1);
     } catch (e) {
+      logFail("deepl", target.toLowerCase(), e instanceof Error ? e.message : String(e));
+      // The proxy refused this one text. Carry on: the order is the same every
+      // run, so stopping here would block everything queued behind it for good.
+      if (e instanceof DeeplError && e.status !== 401 && e.status !== 403) continue;
       // retryFetch already absorbed transient errors; what's left means the
       // proxy or its upstream is down, so stop instead of hammering it.
-      logFail("deepl", target.toLowerCase(), e instanceof Error ? e.message : String(e));
       break;
     }
   }

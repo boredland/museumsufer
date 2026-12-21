@@ -1,5 +1,12 @@
 import { zValidator } from "@hono/zod-validator";
-import { edgeCache, handleContactRequest, securityHeaders } from "@museumsufer/core";
+import {
+  dispatchDigest,
+  edgeCache,
+  handleContactRequest,
+  jsonLdSafe,
+  scheduleForNow,
+  securityHeaders,
+} from "@museumsufer/core";
 import { cityMiddleware } from "@museumsufer/core/city-routing";
 import { hostKeyedCache } from "@museumsufer/core/host-cache";
 import { Hono } from "hono";
@@ -17,7 +24,7 @@ import {
 } from "./api";
 import { ContentBody } from "./components";
 import { berlinNow, todayIso } from "./date";
-import { dispatchDigest, scheduleForNow } from "./digest";
+import { DIGEST } from "./digest";
 import { type InitialData, renderPage } from "./frontend";
 import { dateLocale, detectLocale, getTranslations, type Locale, localizeTranslations } from "./i18n";
 import { handleImageProxy } from "./image-proxy";
@@ -361,7 +368,7 @@ app.get(
           groupByDate={!!range}
           city={city}
         />
-        <script type="application/json" id="partial-data" dangerouslySetInnerHTML={{ __html: JSON.stringify(data) }} />
+        <script type="application/json" id="partial-data" dangerouslySetInnerHTML={{ __html: jsonLdSafe(data) }} />
       </>
     );
 
@@ -543,6 +550,6 @@ export default {
   async scheduled(_event: ScheduledEvent, env: Env, ctx: ExecutionContext) {
     const schedule = scheduleForNow(new Date());
     if (!schedule) return;
-    ctx.waitUntil(dispatchDigest(env, schedule));
+    ctx.waitUntil(dispatchDigest(env, schedule, DIGEST));
   },
 };

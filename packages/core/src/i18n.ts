@@ -47,9 +47,9 @@ export function buildLangParam(locale: Locale, fallback: Locale, separator: "?" 
 }
 
 /**
- * Render the "07 · 17 · So 09" digest schedule strip with the correct
+ * Render the "07 · 16 · So 09" digest schedule strip with the correct
  * abbreviated weekday for the target locale. The morning + afternoon
- * digests fire at 07:00 and 17:00 every day; the weekly digest fires
+ * digests fire at 07:00 and 16:00 every day; the weekly digest fires
  * Sunday at 09:00. The literal numerals stay the same across locales.
  */
 export function digestScheduleLabel(locale: Locale): string {
@@ -57,7 +57,7 @@ export function digestScheduleLabel(locale: Locale): string {
     weekday: "short",
     timeZone: "UTC",
   }).format(new Date(Date.UTC(2024, 0, 7)));
-  return `07 · 17 · ${sundayShort} 09`;
+  return `07 · 16 · ${sundayShort} 09`;
 }
 
 /**

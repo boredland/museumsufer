@@ -159,7 +159,7 @@ const de: Translations = {
     "Wenn du die Entfernungssortierung aktivierst, wird dein Standort auf ein Raster (~200 m) gerundet und an die RMV-API gesendet, um Fahrzeiten zu schätzen — deine genaue Position wird niemals gespeichert oder weitergegeben. Es werden keine personenbezogenen Daten erhoben.",
   faq8Q: "Wie funktionieren die Push-Mitteilungen?",
   faq8A:
-    "Push-Mitteilungen lassen sich über die »Push-Digest«-Schaltfläche oder den Link im Footer abonnieren. Drei Zeitfenster stehen zur Wahl: morgens (07:00 Uhr), nachmittags (17:00 Uhr) und ein wöchentlicher Sonntagsüberblick (09:00 Uhr). Optional lassen sich die Mitteilungen auf bestimmte Museen einschränken. Die Anmeldung ist anonym — kein Konto, keine E-Mail — und jederzeit kündbar. Auf iOS muss die Seite vorher als Web-App zum Home-Bildschirm hinzugefügt werden.",
+    "Push-Mitteilungen lassen sich über die »Push-Digest«-Schaltfläche oder den Link im Footer abonnieren. Drei Zeitfenster stehen zur Wahl: morgens (07:00 Uhr), nachmittags (16:00 Uhr) und ein wöchentlicher Sonntagsüberblick (09:00 Uhr). Optional lassen sich die Mitteilungen auf bestimmte Museen einschränken. Die Anmeldung ist anonym — kein Konto, keine E-Mail — und jederzeit kündbar. Auf iOS muss die Seite vorher als Web-App zum Home-Bildschirm hinzugefügt werden.",
   categoryFilm: "Film",
   categoryFuehrung: "Führung",
   categoryWorkshop: "Workshop",
@@ -349,7 +349,7 @@ const en: Translations = {
     "When you enable distance sorting, your location is rounded to a grid (~200 m) and sent to the RMV API to estimate travel times — your exact position is never stored or shared. No personal data is collected.",
   faq8Q: "How do push notifications work?",
   faq8A:
-    'Subscribe via the "Push Digest" button or the footer link. Three time slots are available: morning (07:00), afternoon (17:00) and a weekly Sunday overview (09:00). Notifications can optionally be restricted to specific museums. Sign-up is anonymous — no account, no email — and can be cancelled at any time. On iOS, the site must first be added to the home screen as a web app.',
+    'Subscribe via the "Push Digest" button or the footer link. Three time slots are available: morning (07:00), afternoon (16:00) and a weekly Sunday overview (09:00). Notifications can optionally be restricted to specific museums. Sign-up is anonymous — no account, no email — and can be cancelled at any time. On iOS, the site must first be added to the home screen as a web app.',
   categoryFilm: "Film",
   categoryFuehrung: "Guided tour",
   categoryWorkshop: "Workshop",
@@ -538,7 +538,7 @@ const fr: Translations = {
     "Lorsque vous activez le tri par distance, votre position est arrondie à une grille (~200 m) et envoyée à l'API RMV pour estimer les temps de trajet — votre position exacte n'est jamais stockée ou partagée. Aucune donnée personnelle n'est collectée.",
   faq8Q: "Comment fonctionnent les notifications push ?",
   faq8A:
-    "Il est possible de s'abonner aux notifications push via le bouton « Push-Digest » ou le lien dans le pied de page. Trois plages horaires sont disponibles : le matin (07h00), l'après-midi (17h00) et un aperçu hebdomadaire le dimanche (09h00). En option, il est possible de limiter les notifications à certains musées. L'inscription est anonyme — pas de compte, pas d'e-mail — et résiliable à tout moment. Sur iOS, le site doit d'abord être ajouté à l'écran d'accueil en tant qu'application web.",
+    "Il est possible de s'abonner aux notifications push via le bouton « Push-Digest » ou le lien dans le pied de page. Trois plages horaires sont disponibles : le matin (07h00), l'après-midi (16h00) et un aperçu hebdomadaire le dimanche (09h00). En option, il est possible de limiter les notifications à certains musées. L'inscription est anonyme — pas de compte, pas d'e-mail — et résiliable à tout moment. Sur iOS, le site doit d'abord être ajouté à l'écran d'accueil en tant qu'application web.",
   categoryFilm: "Film",
   categoryFuehrung: "Visite guidée",
   categoryWorkshop: "Atelier",
@@ -729,7 +729,7 @@ const es: Translations = {
     "Si activas la ordenación por distancia, tu ubicación se redondea a una cuadrícula (~200 m) y se envía a la API de RMV para estimar los tiempos de viaje; tu posición exacta nunca se almacena ni se comparte. No se recogen datos personales.",
   faq8Q: "¿Cómo funcionan las notificaciones push?",
   faq8A:
-    "Puedes suscribirte a las notificaciones push con el botón «Resumen push» o con el enlace del pie de página. Hay tres franjas horarias: por la mañana (07:00), por la tarde (17:00) y un resumen semanal los domingos (09:00). Opcionalmente, las notificaciones se pueden limitar a determinados museos. La suscripción es anónima (sin cuenta ni correo electrónico) y se puede cancelar en cualquier momento. En iOS, primero hay que añadir el sitio a la pantalla de inicio como aplicación web.",
+    "Puedes suscribirte a las notificaciones push con el botón «Resumen push» o con el enlace del pie de página. Hay tres franjas horarias: por la mañana (07:00), por la tarde (16:00) y un resumen semanal los domingos (09:00). Opcionalmente, las notificaciones se pueden limitar a determinados museos. La suscripción es anónima (sin cuenta ni correo electrónico) y se puede cancelar en cualquier momento. En iOS, primero hay que añadir el sitio a la pantalla de inicio como aplicación web.",
   categoryFilm: "Cine",
   categoryFuehrung: "Visita guiada",
   categoryWorkshop: "Taller",
