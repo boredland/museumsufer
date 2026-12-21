@@ -1,6 +1,7 @@
 import { decodeEntities, todayIso } from "@museumsufer/core";
 import { stripHtml } from "@museumsufer/core/html";
 import type { CanonicalScrapedEvent, ScrapedLabel, VenueScrapeResult } from "../types";
+import { resolveStageLabels } from "./_stage-labels";
 
 /**
  * Venues on WordPress with "The Events Calendar", which serves its programme at
@@ -12,7 +13,7 @@ import type { CanonicalScrapedEvent, ScrapedLabel, VenueScrapeResult } from "../
  */
 const UA = "Mozilla/5.0 (compatible; Museumsufer/1.0)";
 const PAGE_SIZE = 50;
-/** Bounds a runaway pager; the two houses need two pages each. */
+/** Bounds a runaway pager; the houses need one or two. */
 const MAX_PAGES = 10;
 
 interface TribeVenue {
@@ -20,6 +21,8 @@ interface TribeVenue {
   name: string;
   base: string;
   labels: (title: string) => ScrapedLabel[];
+  /** Rooms whose own calendar already lists the event. */
+  skipRoom?: RegExp;
 }
 
 const label = (name: string, confidence: number): ScrapedLabel => ({
@@ -47,7 +50,17 @@ const HALBNEUN: TribeVenue = {
   },
 };
 
+/** Also plays in Rentzelstraße; guest runs at "Flachsland" are in the Hamburger Puppentheater's programme. */
+const LICHTHOF: TribeVenue = {
+  slug: "lichthof-theater",
+  name: "LICHTHOF Theater",
+  base: "https://www.lichthof-theater.de",
+  labels: (title) => resolveStageLabels({ title, confidence: 0.85 }),
+  skipRoom: /flachsland/i,
+};
+
 export const scrapeKammerspieleWiesbaden = () => scrapeTribe(KAMMERSPIELE_WIESBADEN);
+export const scrapeLichthofTheater = () => scrapeTribe(LICHTHOF);
 export const scrapeHalbneunTheater = () => scrapeTribe(HALBNEUN);
 
 async function scrapeTribe(venue: TribeVenue): Promise<VenueScrapeResult> {
@@ -68,6 +81,8 @@ async function scrapeTribe(venue: TribeVenue): Promise<VenueScrapeResult> {
       const [date, clock] = ev.start_date.split(" ");
       if (date < today || seen.has(ev.id)) continue;
       seen.add(ev.id);
+      const room = Array.isArray(ev.venue) ? "" : cleanText(ev.venue?.venue ?? "");
+      if (venue.skipRoom?.test(room)) continue;
       const [endDate, endClock] = (ev.end_date ?? "").split(" ");
       const title = cleanText(ev.title);
 
@@ -82,7 +97,8 @@ async function scrapeTribe(venue: TribeVenue): Promise<VenueScrapeResult> {
         detail_url: ev.url,
         ticket_url: ev.url,
         image_url: ev.image ? (ev.image.url ?? null) : null,
-        price_min: parsePrice(ev.cost),
+        ...parsePrices(ev.cost),
+        venue_room: room && room !== venue.name ? room : null,
         labels: venue.labels(title),
       });
     }
@@ -95,10 +111,13 @@ function cleanText(html: string): string {
   return decodeEntities(stripHtml(html)).replace(/\s+/g, " ").trim();
 }
 
-/** "25.20 €", "25,20 €", " €11,00". */
-function parsePrice(cost: string | undefined): number | null {
-  const amount = Number(cost?.match(/\d+(?:[.,]\d{1,2})?/)?.[0].replace(",", "."));
-  return amount > 0 ? amount : null;
+/** "25.20 €", "25,20 €", " €11,00", "€8 – €28". */
+function parsePrices(cost: string | undefined): { price_min: number | null; price_max: number | null } {
+  const amounts = [...(cost ?? "").matchAll(/\d+(?:[.,]\d{1,2})?/g)]
+    .map((m) => Number(m[0].replace(",", ".")))
+    .filter((n) => n > 0);
+  if (amounts.length === 0) return { price_min: null, price_max: null };
+  return { price_min: Math.min(...amounts), price_max: amounts.length > 1 ? Math.max(...amounts) : null };
 }
 
 interface TribeResponse {
@@ -117,4 +136,6 @@ interface TribeEvent {
   all_day?: boolean;
   image?: { url?: string } | false;
   cost?: string;
+  /** An empty array when none is set. */
+  venue?: { venue?: string } | [];
 }
