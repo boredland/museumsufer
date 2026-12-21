@@ -308,6 +308,7 @@ export const GEOCODE_CACHE: Record<string, [number, number]> = {
   "karl-meyer-str. 1|oberotterbach": [49.070276, 7.97151],
   "karlsplatzhütte|klingenmünster": [49.139546, 8.018758],
   "kath. pfarrgemeinde|albersweiler": [49.218951, 8.029965],
+  "kath.pfarrkirche heilig kreuz (augustinerkirche)|landau in der pfalz": [49.198283, 8.112344],
   "kath.pfarrkirche heilig kreuz|landau in der pfalz": [49.198283, 8.112344],
   "katharinenkapelle, blumgasse 3, 76829 landau|landau in der pfalz": [49.198283, 8.112344],
   "katharinenkapelle|landau": [49.199235, 8.112627],
