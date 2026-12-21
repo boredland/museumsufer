@@ -304,6 +304,7 @@ export const VENUE_NAMES: Readonly<Record<string, string>> = {
   "bergisch-sankt-maria-empfangnis-merscheid": "Sankt Mariä Empfängnis - Merscheid",
   "bergisch-schatzkiste": "Schatzkiste",
   "bergisch-schloss-burg": "Schloss Burg",
+  "bergisch-schloss-grunewald": "Schloss Grünewald",
   "bergisch-schmitz-katze": "Schmitz' Katze",
   "bergisch-schusterplatz": "Schusterplatz",
   "bergisch-schutzenplatz-remscheid": "Schützenplatz Remscheid",
