@@ -8,8 +8,8 @@ const UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Geck
 
 /**
  * Theater Lempenfieber's /kalender.php groups performances by month
- * (`<h1>Mai 2026</h1>`) and renders each as a `<tr><td>` row inside
- * `<table id="spielplan">`. Touring dates carry "Lempenfieber unterwegs"
+ * (`<h1>Mai 2026</h1>`) and renders each as an `<article class="event-card">` inside
+ * `<div id="spielplan">`. Touring dates carry "Lempenfieber unterwegs"
  * markers and use external venues — we surface those in venue_room.
  */
 
@@ -30,15 +30,19 @@ const GERMAN_MONTHS: Record<string, number> = {
 };
 
 const MONTH_BLOCK_RE =
-  /<h1>\s*([A-Za-zäöüÄÖÜ]+)\s+(\d{4})\s*<\/h1>([\s\S]*?)(?=<h1>\s*[A-Za-zäöüÄÖÜ]+\s+\d{4}|<\/div>\s*<\/div>\s*<\/body|<footer\b)/g;
-const ROW_RE = /<tr>\s*<td>([\s\S]*?)<\/td>\s*<\/tr>/g;
+  /<h1>\s*([A-Za-zäöüÄÖÜ]+)\s+(\d{4})\s*<\/h1>([\s\S]*?)(?=<h1>\s*[A-Za-zäöüÄÖÜ]+\s+\d{4}|<\/div>\s*<\/div>\s*<\/body|<footer\b|$)/g;
+const ROW_RE = /<article\s+class="event-card">([\s\S]*?)<\/article>/g;
 
 export async function scrapeTheaterLempenfieber(): Promise<VenueScrapeResult> {
   const res = await fetch(KALENDER_URL, {
     headers: { "User-Agent": UA, "Accept-Language": "de-DE,de;q=0.9" },
   });
   if (!res.ok) throw new Error(`theater-lempenfieber fetch failed: ${res.status}`);
-  return parse(await res.text());
+  const html = await res.text();
+  if (!html.includes('id="spielplan"'))
+    throw new Error("theater-lempenfieber: no spielplan in kalender.php, markup changed");
+  // Month names come as entities ("M&auml;rz").
+  return parse(html.replace(/&auml;/g, "ä"));
 }
 
 function parse(html: string): VenueScrapeResult {

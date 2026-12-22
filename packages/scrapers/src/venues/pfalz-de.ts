@@ -5,25 +5,25 @@ import { type ProxyConfig, proxyFetch } from "../proxy";
 import type { CanonicalScrapedEvent, VenueScrapeResult } from "../types";
 
 /**
- * Pfalz tourism portal (Drupal). The site has 3,000+ events region-wide,
- * but only the Landau-area ones belong here, so we lean on two cheap
- * pre-filters before fetching:
+ * Pfalz tourism portal (TYPO3 since December 2026). The site has 1,300+ events
+ * region-wide, but only the Landau-area ones belong here, so we lean on two
+ * cheap pre-filters before fetching:
  *
- *   1. The XML sitemap exposes every event URL up front. We slug-filter
+ *   1. The paged event sitemap exposes every event URL up front. We slug-filter
  *      against a Landau-area keyword list (Landau + Landauer-Land villages
- *      + close SÜW villages). That cuts 3,000+ → ~50 candidates.
- *   2. Each detail page carries `<time datetime="…">` per occurrence and
- *      an explicit `address__city` field. We re-verify the city against
- *      the same allowlist after fetching — slugs lie sometimes.
+ *      + close SÜW villages), which leaves ~50 candidates.
+ *   2. Each detail page carries an `Event` JSON-LD block with the address. We
+ *      re-verify the city against the same allowlist — slugs lie sometimes.
  *
- * Recurring events (Wochenmärkte etc.) emit one canonical event per
- * occurrence in the next OCCURRENCE_HORIZON_DAYS so the date strip lights
+ * Dates come from the page's info box: "Nächster Termin" plus a "Weitere
+ * Termine" list. Recurring events (Wochenmärkte etc.) emit one canonical event
+ * per occurrence in the next OCCURRENCE_HORIZON_DAYS so the date strip lights
  * up correctly; occurrences beyond the horizon are dropped to keep the
  * bundle small.
  */
 
 const SOURCE_SLUG = "pfalz-de";
-const SITEMAP_URL = "https://www.pfalz.de/sitemap.xml";
+const SITEMAP_INDEX_URL = "https://www.pfalz.de/sitemap.xml";
 const UA = "museumsufer event-hub crawler / contact: jonas@bgdlabs.com";
 const OCCURRENCE_HORIZON_DAYS = 30;
 const FETCH_CONCURRENCY = 6;
@@ -132,11 +132,16 @@ function cityMatches(city: string | undefined): boolean {
   return CITY_PREFIXES.some((p) => city.startsWith(p));
 }
 
+interface Occurrence {
+  date: string;
+  time: string | null;
+}
+
 interface DetailPage {
   slug: string;
   url: string;
   title: string;
-  datetimes: string[];
+  occurrences: Occurrence[];
   venue?: string;
   city?: string;
   imageUrl?: string;
@@ -152,11 +157,10 @@ export async function scrapePfalzDe(proxy: ProxyConfig | null = null): Promise<V
 }
 
 async function scrapeInner(budget: AbortSignal, proxy: ProxyConfig | null): Promise<CanonicalScrapedEvent[]> {
-  const resolved = await resolveTransport(proxy);
-  if (!resolved) return [];
-  const { candidates, transport } = resolved;
+  const { candidates, transport } = await resolveTransport(proxy);
 
   const detailPages = await fetchAllDetailPages(candidates, budget, transport);
+  if (detailPages.length === 0) throw new Error(`none of ${candidates.length} event pages could be read`);
   const today = todayIso();
   const horizon = addDaysIso(today, OCCURRENCE_HORIZON_DAYS);
 
@@ -183,7 +187,7 @@ async function scrapeInner(budget: AbortSignal, proxy: ProxyConfig | null): Prom
  */
 async function resolveTransport(
   proxy: ProxyConfig | null,
-): Promise<{ candidates: string[]; transport: ProxyConfig | null } | null> {
+): Promise<{ candidates: string[]; transport: ProxyConfig | null }> {
   const attempts: Array<ProxyConfig | null> = proxy ? [proxy, null] : [null];
   const races = attempts.map(async (transport) => {
     const candidates = await fetchSitemapUrls(transport);
@@ -194,26 +198,32 @@ async function resolveTransport(
   try {
     return await Promise.any(races);
   } catch {
-    console.warn("pfalz-de: sitemap unavailable via proxy and direct");
-    return null;
+    throw new Error("event sitemap unavailable via proxy and direct");
   }
 }
 
 async function fetchSitemapUrls(proxy: ProxyConfig | null): Promise<string[]> {
   try {
-    const xml = await fetchTextWithTimeout(SITEMAP_URL, SITEMAP_TIMEOUT_MS, proxy);
-    if (xml == null) return [];
-    const seen = new Set<string>();
-    for (const m of xml.matchAll(/<loc>(https:\/\/www\.pfalz\.de\/de\/veranstaltung\/[^<"]+)<\/loc>/g)) {
-      const url = m[1].trim();
-      const slug = url.replace(/^.*\/veranstaltung\//, "");
-      if (matchesSlugKeyword(slug)) seen.add(url);
-    }
-    return [...seen];
+    const index = await fetchTextWithTimeout(SITEMAP_INDEX_URL, SITEMAP_TIMEOUT_MS, proxy);
+    const sitemaps = extractLocs(index).filter((u) => u.startsWith("https://www.pfalz.de/veranstaltungen-sitemap/"));
+    const pages = await Promise.all(sitemaps.map((u) => fetchTextWithTimeout(u, SITEMAP_TIMEOUT_MS, proxy)));
+    const urls = pages.flatMap(extractLocs).filter((u) => {
+      const slug = slugOf(u);
+      return slug != null && matchesSlugKeyword(slug);
+    });
+    return [...new Set(urls)];
   } catch (err) {
     console.warn(`pfalz-de sitemap: ${(err as Error).message}`);
     return [];
   }
+}
+
+function extractLocs(xml: string | null): string[] {
+  return [...(xml ?? "").matchAll(/<loc>\s*([^<]+?)\s*<\/loc>/g)].map((m) => decodeEntities(m[1]));
+}
+
+function slugOf(url: string): string | undefined {
+  return match(url, /^https:\/\/www\.pfalz\.de\/veranstaltungen\/([^/]+)\/event\.html$/);
 }
 
 function matchesSlugKeyword(slug: string): boolean {
@@ -245,48 +255,64 @@ async function fetchAllDetailPages(
   return out;
 }
 
+interface EventLd {
+  "@type"?: string;
+  name?: string;
+  description?: string;
+  image?: string;
+  location?: { name?: string; address?: { addressLocality?: string } };
+}
+
 function parseDetail(url: string, html: string): DetailPage | null {
-  const title = decode(
-    match(html, /<meta\s+property="og:title"\s+content="([^"]+)"/i) ?? match(html, /<title>([^<|]+)/i),
-  );
-  if (!title) return null;
-  const datetimes = [...html.matchAll(/<time[^>]+datetime="([^"]+)"/gi)].map((m) => m[1]);
-  const venue = decode(match(html, /class="address__organisation"[^>]*>([^<]+)<\/[^>]+>/i));
-  const city = decode(match(html, /class="address__city"[^>]*>([^<]+)<\/[^>]+>/i));
-  const imageUrl = pickFirstImage(html);
-  const descriptionRaw = decode(
-    match(html, /<meta\s+property="og:description"\s+content="([^"]+)"/i) ??
-      match(html, /<meta\s+name="description"\s+content="([^"]+)"/i),
-  );
+  const slug = slugOf(url);
+  const ld = parseEventLd(html);
+  const title = clean(ld?.name);
+  if (!slug || !ld || !title) return null;
+  const description = clean(ld.description);
   return {
-    slug: url.replace(/^.*\/veranstaltung\//, ""),
+    slug,
     url,
-    title: stripHtml(title)
-      .replace(/\s*\|\s*Pfalz\.de\s*$/, "")
-      .trim(),
-    datetimes,
-    venue,
-    city,
-    imageUrl,
-    description: descriptionRaw ? (truncate(descriptionRaw, 500) ?? undefined) : undefined,
+    title,
+    occurrences: parseOccurrences(html),
+    venue: clean(ld.location?.name),
+    city: clean(ld.location?.address?.addressLocality),
+    imageUrl: ld.image || undefined,
+    description: description ? (truncate(description, 500) ?? undefined) : undefined,
   };
 }
 
-function pickFirstImage(html: string): string | undefined {
-  const og = match(html, /<meta\s+property="og:image"\s+content="([^"]+)"/i);
-  if (og) return og.startsWith("http") ? og : `https://www.pfalz.de${og}`;
-  const inline = match(html, /<img[^>]*src="(\/sites\/default\/files\/[^"]+\.(?:jpg|jpeg|png|webp)[^"]*)"/i);
-  if (!inline) return undefined;
-  return `https://www.pfalz.de${inline}`;
+function parseEventLd(html: string): EventLd | null {
+  for (const m of html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)) {
+    try {
+      const ld = JSON.parse(m[1]) as EventLd;
+      if (ld["@type"] === "Event") return ld;
+    } catch {
+      // Another block on the page may still be the event.
+    }
+  }
+  return null;
+}
+
+/** The JSON-LD only has the first day of a series and no time, so dates come
+ *  from the visible lists. Both print local time: "23.12.2026, 09:30 Uhr". */
+function parseOccurrences(html: string): Occurrence[] {
+  const next = match(html, /infobox-heading">\s*(?:Nächster )?Termin:\s*<\/p>\s*<ul[^>]*>([\s\S]*?)<\/ul>/);
+  const further = match(
+    html,
+    /class="shapehub-detail-dates accordion"[\s\S]*?<ul class="accordion-body">([\s\S]*?)<\/ul>/,
+  );
+  const text = stripHtml(`${next ?? ""} ${further ?? ""}`);
+  return [...text.matchAll(/(\d{2})\.(\d{2})\.(\d{4})(?:[\s,]+(\d{2}:\d{2}))?/g)].map((m) => ({
+    date: `${m[3]}-${m[2]}-${m[1]}`,
+    time: m[4] && m[4] !== "00:00" ? m[4] : null,
+  }));
 }
 
 function expandOccurrences(page: DetailPage, today: string, horizon: string): CanonicalScrapedEvent[] {
   const out: CanonicalScrapedEvent[] = [];
   const seenDates = new Set<string>();
   const category = classifyLandauByText(page.title, page.description);
-  for (const raw of page.datetimes) {
-    const occ = parseDateTimeUtc(raw);
-    if (!occ) continue;
+  for (const occ of page.occurrences) {
     if (occ.date < today || occ.date > horizon) continue;
     if (seenDates.has(occ.date)) continue;
     seenDates.add(occ.date);
@@ -297,7 +323,7 @@ function expandOccurrences(page: DetailPage, today: string, horizon: string): Ca
       title: page.title,
       description: page.description ?? null,
       date: occ.date,
-      time: occ.time ?? null,
+      time: occ.time,
       detail_url: page.url,
       ticket_url: null,
       image_url: page.imageUrl ?? null,
@@ -312,37 +338,6 @@ function expandOccurrences(page: DetailPage, today: string, horizon: string): Ca
   return out;
 }
 
-/** Convert a UTC datetime (the format pfalz.de uses) to Berlin local
- *  date + time. Manual rather than dayjs to keep the bundle dep-free. */
-function parseDateTimeUtc(s: string): { date: string; time?: string } | null {
-  const m = s.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
-  if (!m) return null;
-  const utcMs = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5]));
-  const offsetHours = isCestUtc(m[1], m[2], m[3]) ? 2 : 1;
-  const local = new Date(utcMs + offsetHours * 3600_000);
-  const date = `${local.getUTCFullYear()}-${pad(local.getUTCMonth() + 1)}-${pad(local.getUTCDate())}`;
-  const hh = pad(local.getUTCHours());
-  const mm = pad(local.getUTCMinutes());
-  if (hh === "00" && mm === "00") return { date };
-  return { date, time: `${hh}:${mm}` };
-}
-
-function isCestUtc(yyyy: string, mm: string, dd: string): boolean {
-  const m = Number(mm);
-  if (m < 3 || m > 10) return false;
-  if (m > 3 && m < 10) return true;
-  const year = Number(yyyy);
-  const month = m - 1;
-  const day = Number(dd);
-  const lastDay = new Date(Date.UTC(year, month + 1, 0));
-  const lastSunday = lastDay.getUTCDate() - lastDay.getUTCDay();
-  return m === 3 ? day >= lastSunday : day < lastSunday;
-}
-
-function pad(n: number): string {
-  return String(n).padStart(2, "0");
-}
-
 function addDaysIso(iso: string, days: number): string {
   const d = new Date(`${iso}T12:00:00Z`);
   d.setUTCDate(d.getUTCDate() + days);
@@ -353,8 +348,8 @@ function match(haystack: string, re: RegExp): string | undefined {
   return haystack.match(re)?.[1];
 }
 
-function decode(s: string | undefined): string | undefined {
-  return s ? decodeEntities(s).trim() : undefined;
+function clean(s: string | undefined): string | undefined {
+  return (s && stripHtml(decodeEntities(s)).trim()) || undefined;
 }
 
 /** Fetch + read body under a single AbortController so a hung pfalz.de
