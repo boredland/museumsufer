@@ -66,8 +66,6 @@ function CardImage({
       <img
         class="thumb__img"
         src={`${src}?w=${w * 2}`}
-        srcset={`${src}?w=${w} ${w}w, ${src}?w=${w * 2} ${w * 2}w`}
-        sizes={hero ? "(max-width: 480px) 80px, 112px" : "(max-width: 480px) 56px, 72px"}
         width={w}
         height={h}
         alt={alt}
@@ -604,7 +602,6 @@ function MuseumRow({
             <img
               class="museum-tile__media-img"
               src={`/img/${encodeURIComponent(museum.image_url)}?w=320`}
-              srcset={`/img/${encodeURIComponent(museum.image_url)}?w=200 200w, /img/${encodeURIComponent(museum.image_url)}?w=320 320w`}
               sizes="(max-width: 480px) 45vw, (max-width: 720px) 30vw, 220px"
               width={320}
               height={240}

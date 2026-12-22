@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { handleImageProxy, snapWidth } from "../src/image-proxy";
+import { handleImageProxy } from "../src/image-proxy";
 import { SCRAPE_DATA } from "../src/scrape-data";
 import type { Env } from "../src/types";
 
@@ -36,27 +36,23 @@ afterEach(() => {
   globals.caches = originalCaches;
 });
 
-test("widths are rounded up to one the markup uses", () => {
-  expect(["72", "73", "320", "2000", "0", "-5", "x", null].map(snapWidth)).toEqual([72, 112, 320, 320, 0, 0, 0, 0]);
-});
-
 test("a thumbnail comes from the resizer and is kept for good", async () => {
   stub(200, 200);
-  const res = await load("72");
+  const res = await load("144");
   expect(res.headers.get("Content-Type")).toBe("image/webp");
   expect(res.headers.get("Cache-Control")).toContain("immutable");
   expect(requests).toHaveLength(1);
-  expect(requests[0].image).toMatchObject({ width: 72, format: "webp" });
+  expect(requests[0].image).toMatchObject({ width: 144, format: "webp" });
 });
 
 test("the original stands in for a failed resize for a day only", async () => {
   stub(403, 200);
-  const res = await load("72");
+  const res = await load("144");
   expect(res.status).toBe(200);
   expect(res.headers.get("Cache-Control")).toBe("public, max-age=86400, s-maxage=86400");
 });
 
 test("an unreachable image is an error", async () => {
   stub(403, 404);
-  expect((await load("72")).status).toBe(502);
+  expect((await load("144")).status).toBe(502);
 });

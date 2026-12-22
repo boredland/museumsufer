@@ -7,7 +7,7 @@ import { CATEGORY_BY_SLUG, type CategoryDef } from "../categories";
 import { todayIso } from "../date";
 import { renderHreflangs, renderLangSwitch } from "../frontend";
 import { categoryLabel, detectLocale, getTranslations, type Locale, type Translations } from "../i18n";
-import { imageProxyUrl } from "../image-proxy";
+import { IMAGE_WIDTH, imageProxyUrl } from "../image-proxy";
 import { getEventById } from "../queries";
 import {
   APP_URL,
@@ -281,7 +281,7 @@ function renderEventPage(ev: Event, locale: Locale, tr: Translations): HtmlEscap
     description: ev.description ?? null,
     detail_url: ev.detail_url,
   };
-  const img = imageProxyUrl(ev.image_url);
+  const img = imageProxyUrl(ev.image_url, IMAGE_WIDTH);
   const vrnUrl = buildVrnUrl(ev.venue, ev.city);
   const mapsUrl = buildGoogleMapsUrl(ev.venue, ev.city);
   const shareUrl = `${APP_URL}/event/${ev.id}`;

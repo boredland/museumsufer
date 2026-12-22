@@ -73,8 +73,12 @@ const ALLOWED_HOSTS = new Set([
 
 // Off-list hosts get `undefined` (not the raw URL) so PosterCard
 // renders the styled fallback instead of an <img> CSP would block.
+/** Posters show at 150 CSS px in lists and 288 on the film page; one width serves both. */
+export const IMAGE_WIDTH = 400;
+
 export const { handleImageProxy, imageProxyUrl } = createImageProxy({
   userAgent: "lichtspiel.haus/1.0 (+https://frankfurt.lichtspiel.haus)",
   allowedHosts: ALLOWED_HOSTS,
+  widths: [IMAGE_WIDTH],
   passthroughDisallowed: false,
 });

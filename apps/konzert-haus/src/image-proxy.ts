@@ -18,8 +18,12 @@ const ALLOWED_HOSTS: ReadonlySet<string> = (() => {
   return hosts;
 })();
 
+/** Thumbnails show at up to 168 CSS px; one width serves rows and heroes, 1x and 2x. */
+export const IMAGE_WIDTH = 320;
+
 export const { handleImageProxy, imageProxyUrl } = createImageProxy({
   userAgent: "konzert.haus/1.0 (+https://frankfurt.konzert.haus)",
   allowedHosts: ALLOWED_HOSTS,
+  widths: [IMAGE_WIDTH],
   passthroughDisallowed: true,
 });

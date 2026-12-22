@@ -1,3 +1,4 @@
+import { IMAGE_CACHE_VERSION, imageCacheControl, snapWidth } from "@museumsufer/core/image-proxy";
 import { getProxyDomains } from "./museum-config";
 import { SCRAPE_DATA } from "./scrape-data";
 import { USER_AGENT } from "./shared";
@@ -43,20 +44,9 @@ export function isDomainAllowed(hostname: string): boolean {
   return staticAllowedDomains.has(hostname);
 }
 
-/** Widths the markup asks for. Others are rounded up to one of these, so that
- *  made-up `?w=` values can't use up the zone's monthly transformation quota. */
-const WIDTHS = [72, 112, 144, 200, 224, 320];
-
-export function snapWidth(raw: string | null): number {
-  const width = parseInt(raw || "", 10) || 0;
-  if (width <= 0) return 0;
-  return WIDTHS.find((w) => w >= width) ?? WIDTHS[WIDTHS.length - 1];
-}
-
-/** Bump when the stored bytes for a URL change: `caches.default` outlives deploys. */
-const CACHE_VERSION = "2";
-const YEAR_S = 31_536_000;
-const DAY_S = 86_400;
+/** Row thumbnail, hero thumbnail, museum page. One width per place, because each
+ *  counts against the zone's monthly transformation quota. */
+const WIDTHS = [144, 224, 320];
 
 export async function handleImageProxy(request: Request, env: Env): Promise<Response | null> {
   const url = new URL(request.url);
@@ -78,12 +68,12 @@ export async function handleImageProxy(request: Request, env: Env): Promise<Resp
     return new Response("Bad URL", { status: 400 });
   }
 
-  const width = snapWidth(url.searchParams.get("w"));
+  const width = snapWidth(url.searchParams.get("w"), WIDTHS);
 
   const cache = caches.default;
   const cacheUrl = new URL(url.pathname, url.origin);
   cacheUrl.searchParams.set("w", String(width));
-  cacheUrl.searchParams.set("v", CACHE_VERSION);
+  cacheUrl.searchParams.set("v", IMAGE_CACHE_VERSION);
   const cacheKey = new Request(cacheUrl.toString(), request);
 
   const cached = await cache.match(cacheKey);
@@ -123,11 +113,9 @@ export async function handleImageProxy(request: Request, env: Env): Promise<Resp
     }
 
     const body = await res.arrayBuffer();
-    // An original standing in for a failed resize gets another chance tomorrow.
-    const maxAge = width > 0 && !resized ? DAY_S : YEAR_S;
     const responseHeaders: Record<string, string> = {
       "Content-Type": contentType,
-      "Cache-Control": `public, max-age=${maxAge}, s-maxage=${maxAge}${maxAge === YEAR_S ? ", immutable" : ""}`,
+      "Cache-Control": imageCacheControl(width > 0 && !resized),
       "Access-Control-Allow-Origin": "*",
     };
 

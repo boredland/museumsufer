@@ -42,7 +42,7 @@ import type { HtmlEscapedString } from "hono/utils/html";
 import { CINEMAS } from "./cinema-config";
 import { type DateWithCount, type DayScreening, getAllSeries } from "./db";
 import { DEFAULT_LOCALE, getTranslations, type Locale, SUPPORTED_LOCALES, type Translations } from "./i18n";
-import { imageProxyUrl } from "./image-proxy";
+import { IMAGE_WIDTH, imageProxyUrl } from "./image-proxy";
 import { SCRAPE_DATA } from "./scrape-data";
 import { INLINE_CSS } from "./styles-inline";
 import { genreNames } from "./tmdb-genres";
@@ -516,21 +516,13 @@ export function PosterCard({
   priority?: boolean;
 }) {
   if (imageUrl) {
-    // Route through the image proxy with width-keyed resize so we serve
-    // WebP at the size the layout actually consumes. Hero/detail width
-    // is ~400px, list-row width is ~150px; srcset covers retina at each.
-    const w1 = priority ? 400 : 200;
-    const w2 = priority ? 800 : 400;
-    const src1 = imageProxyUrl(imageUrl, w1);
-    const src2 = imageProxyUrl(imageUrl, w2);
-    if (src1 && src2) {
+    const src = imageProxyUrl(imageUrl, IMAGE_WIDTH);
+    if (src) {
       return (
         <div class="poster">
           <img
             class="poster__img"
-            src={src2}
-            srcset={`${src1} ${w1}w, ${src2} ${w2}w`}
-            sizes={priority ? "(max-width: 640px) 60vw, 400px" : "(max-width: 640px) 32vw, 150px"}
+            src={src}
             alt=""
             loading={priority ? "eager" : "lazy"}
             fetchpriority={priority ? "high" : undefined}

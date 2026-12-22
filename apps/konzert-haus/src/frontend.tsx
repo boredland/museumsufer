@@ -40,7 +40,7 @@ import type { HtmlEscapedString } from "hono/utils/html";
 import { VENUES } from "./concert-config";
 import type { DateWithCount, DayEvent } from "./db";
 import { DEFAULT_LOCALE, getTranslations, type Locale, SUPPORTED_LOCALES, type Translations } from "./i18n";
-import { imageProxyUrl } from "./image-proxy";
+import { IMAGE_WIDTH, imageProxyUrl } from "./image-proxy";
 import { SCRAPE_DATA } from "./scrape-data";
 import { INLINE_CSS } from "./styles-inline";
 import { GENRES, type Genre } from "./types";
@@ -423,9 +423,7 @@ export function Event({ e, opts, tr }: { e: DayEvent; opts: EventRowOptions; tr:
     })(),
   };
 
-  const thumbSrc = imageProxyUrl(e.image_url);
-  const thumbSrc2x = imageProxyUrl(e.image_url, opts.hero ? 288 : 176);
-  const thumbSrc1x = imageProxyUrl(e.image_url, opts.hero ? 144 : 88);
+  const thumbSrc = imageProxyUrl(e.image_url, IMAGE_WIDTH);
 
   return (
     <li
@@ -536,8 +534,7 @@ export function Event({ e, opts, tr }: { e: DayEvent; opts: EventRowOptions; tr:
       {thumbSrc ? (
         <figure class="prog-entry__thumb" aria-hidden="true">
           <img
-            src={thumbSrc1x ?? thumbSrc}
-            srcset={thumbSrc1x && thumbSrc2x ? `${thumbSrc1x} 1x, ${thumbSrc2x} 2x` : undefined}
+            src={thumbSrc}
             alt=""
             loading="lazy"
             decoding="async"

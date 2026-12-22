@@ -2,7 +2,7 @@ import { Fragment } from "hono/jsx";
 import { CATEGORIES, CATEGORY_BY_SLUG, type CategoryDef } from "./categories";
 import { todayIso } from "./date";
 import { categoryLabel, type Locale, type Translations } from "./i18n";
-import { imageProxyUrl } from "./image-proxy";
+import { IMAGE_WIDTH, imageProxyUrl } from "./image-proxy";
 import {
   dayOfMonth,
   formatDateLong,
@@ -288,7 +288,7 @@ interface BroadsideProps {
  *  image URL. */
 export function Broadside({ ev, tr, locale }: BroadsideProps) {
   const cat = categoryFor(ev.category);
-  const img = imageProxyUrl(ev.image_url);
+  const img = imageProxyUrl(ev.image_url, IMAGE_WIDTH);
   const time = formatTime(ev.time, locale);
   const geoAttrs =
     typeof ev.lat === "number" && typeof ev.lng === "number"

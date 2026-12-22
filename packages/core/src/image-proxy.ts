@@ -7,8 +7,11 @@
  *
  * Strategy:
  *  - Request shape: `/img/<url-encoded upstream URL>?w=NN`.
- *  - With `?w=NN`: rewrite to `/cdn-cgi/image/width=NN,format=webp,quality=80/<upstream>`
- *    so Cloudflare Image Resizing handles transform + cache at the edge.
+ *  - With `?w=NN`: Cloudflare resizes via `cf.image` on the subrequest (a
+ *    Worker fetching its own `/cdn-cgi/image/` path gets a 403). If that fails,
+ *    e.g. once the monthly quota is used up, the original is served for a day.
+ *  - Each distinct width of an image counts against that quota, so an app
+ *    lists its few `widths` and any other `?w=` is rounded up to one of them.
  *  - Without `?w=`: fetch the upstream directly with a CF-side 7-day
  *    edge cache.
  *  - Hostname must appear in the allow-list. Off-list hosts get a 403.
@@ -22,11 +25,31 @@
  *    embedding the off-host image (legacy konzert-haus/lehrhaus pattern).
  */
 
+/** Bump when the stored bytes for a URL change: `caches.default` outlives deploys. */
+export const IMAGE_CACHE_VERSION = "2";
+const YEAR_S = 31_536_000;
+const DAY_S = 86_400;
+
+/** Rounds a `?w=` value up to one of `widths`; 0 means "original size". */
+export function snapWidth(raw: string | null, widths: readonly number[]): number {
+  const width = parseInt(raw || "", 10) || 0;
+  if (width <= 0 || widths.length === 0) return 0;
+  return widths.find((w) => w >= width) ?? widths[widths.length - 1];
+}
+
+/** An original standing in for a failed resize gets another chance tomorrow. */
+export function imageCacheControl(standIn: boolean): string {
+  const maxAge = standIn ? DAY_S : YEAR_S;
+  return `public, max-age=${maxAge}, s-maxage=${maxAge}${standIn ? "" : ", immutable"}`;
+}
+
 export interface ImageProxyOptions {
   /** Sent as the `User-Agent` header on upstream fetches. */
   userAgent: string;
   /** Hostnames we're allowed to proxy. Everything else gets 403. */
   allowedHosts: ReadonlySet<string>;
+  /** Widths the markup asks for, ascending. Omit if the app shows no images. */
+  widths?: readonly number[];
   /** See module docstring. Defaults to `false`. */
   passthroughDisallowed?: boolean;
 }
@@ -37,7 +60,7 @@ export interface ImageProxy {
 }
 
 export function createImageProxy(opts: ImageProxyOptions): ImageProxy {
-  const { userAgent, allowedHosts, passthroughDisallowed = false } = opts;
+  const { userAgent, allowedHosts, widths = [], passthroughDisallowed = false } = opts;
 
   async function handleImageProxy(req: Request): Promise<Response | null> {
     const url = new URL(req.url);
@@ -52,29 +75,26 @@ export function createImageProxy(opts: ImageProxyOptions): ImageProxy {
     }
     if (!allowedHosts.has(target.hostname)) return new Response("forbidden host", { status: 403 });
 
-    const width = Math.min(parseInt(url.searchParams.get("w") || "", 10) || 0, 2000);
+    const width = snapWidth(url.searchParams.get("w"), widths);
     const cache = caches.default;
-    const cacheKey = new Request(url.toString(), req);
+    const cacheUrl = new URL(url.pathname, url.origin);
+    cacheUrl.searchParams.set("w", String(width));
+    cacheUrl.searchParams.set("v", IMAGE_CACHE_VERSION);
+    const cacheKey = new Request(cacheUrl.toString(), req);
     const cached = await cache.match(cacheKey);
     if (cached) return cached;
 
-    let upstream: Response;
+    let upstream: Response | null = null;
+    let resized = false;
     try {
       if (width > 0) {
-        // Try Cloudflare Image Resizing first (works when "Resize images
-        // from any origin" is enabled on the zone). Falls back to direct
-        // fetch if CF returns cf-not-resized (403) for external URLs.
-        const cfImg = `/cdn-cgi/image/width=${width},format=webp,quality=80/${target.toString()}`;
-        upstream = await fetch(new URL(cfImg, url).toString(), {
+        upstream = await fetch(target.toString(), {
           headers: { "User-Agent": userAgent },
+          cf: { image: { width, format: "webp", quality: 80, fit: "scale-down" } },
         });
-        if (!upstream.ok) {
-          upstream = await fetch(target.toString(), {
-            headers: { "User-Agent": userAgent, Accept: "image/*" },
-            cf: { cacheTtl: 86400 * 7, cacheEverything: true },
-          });
-        }
-      } else {
+        resized = upstream.ok;
+      }
+      if (!upstream?.ok) {
         upstream = await fetch(target.toString(), {
           headers: { "User-Agent": userAgent, Accept: "image/*" },
           cf: { cacheTtl: 86400 * 7, cacheEverything: true },
@@ -90,7 +110,7 @@ export function createImageProxy(opts: ImageProxyOptions): ImageProxy {
     const body = await upstream.arrayBuffer();
     const responseHeaders: Record<string, string> = {
       "Content-Type": contentType,
-      "Cache-Control": "public, max-age=31536000, s-maxage=31536000, immutable",
+      "Cache-Control": imageCacheControl(width > 0 && !resized),
       "Access-Control-Allow-Origin": "*",
     };
     const eTag = upstream.headers.get("ETag");
