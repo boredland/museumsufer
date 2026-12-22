@@ -43,6 +43,21 @@ export function isDomainAllowed(hostname: string): boolean {
   return staticAllowedDomains.has(hostname);
 }
 
+/** Widths the markup asks for. Others are rounded up to one of these, so that
+ *  made-up `?w=` values can't use up the zone's monthly transformation quota. */
+const WIDTHS = [72, 112, 144, 200, 224, 320];
+
+export function snapWidth(raw: string | null): number {
+  const width = parseInt(raw || "", 10) || 0;
+  if (width <= 0) return 0;
+  return WIDTHS.find((w) => w >= width) ?? WIDTHS[WIDTHS.length - 1];
+}
+
+/** Bump when the stored bytes for a URL change: `caches.default` outlives deploys. */
+const CACHE_VERSION = "2";
+const YEAR_S = 31_536_000;
+const DAY_S = 86_400;
+
 export async function handleImageProxy(request: Request, env: Env): Promise<Response | null> {
   const url = new URL(request.url);
   if (!url.pathname.startsWith("/img/")) return null;
@@ -63,40 +78,42 @@ export async function handleImageProxy(request: Request, env: Env): Promise<Resp
     return new Response("Bad URL", { status: 400 });
   }
 
-  const width = Math.min(parseInt(url.searchParams.get("w") || "", 10) || 0, 2000);
+  const width = snapWidth(url.searchParams.get("w"));
 
   const cache = caches.default;
-  const cacheKey = new Request(url.toString(), request);
+  const cacheUrl = new URL(url.pathname, url.origin);
+  cacheUrl.searchParams.set("w", String(width));
+  cacheUrl.searchParams.set("v", CACHE_VERSION);
+  const cacheKey = new Request(cacheUrl.toString(), request);
 
   const cached = await cache.match(cacheKey);
   if (cached) return cached;
 
   try {
-    let res: Response;
+    let res: Response | null = null;
+    let resized = false;
 
     if (width > 0) {
-      const wsrv = `https://wsrv.nl/?url=${encodeURIComponent(imageUrl)}&w=${width}&output=webp&q=80&we`;
-      res = await fetch(wsrv, { headers: { "User-Agent": USER_AGENT } });
-    } else if (env.FETCH_PROXY_URL && shouldProxy(imageUrl)) {
+      // Cloudflare's own resizer. A public one (wsrv.nl) bans Workers, which
+      // went unnoticed because the fallback below served the full-size original.
+      res = await fetch(imageUrl, {
+        headers: { "User-Agent": USER_AGENT },
+        cf: { image: { width, format: "webp", quality: 80, fit: "scale-down" } },
+      });
+      resized = res.ok;
+    }
+
+    if (!res?.ok && !(env.FETCH_PROXY_URL && shouldProxy(imageUrl))) {
+      res = await fetch(imageUrl, { headers: { "User-Agent": USER_AGENT } });
+    }
+
+    if (!res?.ok && env.FETCH_PROXY_URL) {
       const proxyUrl = `${env.FETCH_PROXY_URL}?url=${encodeURIComponent(imageUrl)}`;
       const headers: Record<string, string> = {};
       if (env.FETCH_PROXY_TOKEN) headers.Authorization = `Bearer ${env.FETCH_PROXY_TOKEN}`;
       res = await fetch(proxyUrl, { headers });
-    } else {
-      res = await fetch(imageUrl, { headers: { "User-Agent": USER_AGENT } });
     }
-
-    if (!res.ok) {
-      if (env.FETCH_PROXY_URL) {
-        const proxyUrl = `${env.FETCH_PROXY_URL}?url=${encodeURIComponent(imageUrl)}`;
-        const headers: Record<string, string> = {};
-        if (env.FETCH_PROXY_TOKEN) headers.Authorization = `Bearer ${env.FETCH_PROXY_TOKEN}`;
-        res = await fetch(proxyUrl, { headers });
-      } else if (width > 0) {
-        res = await fetch(imageUrl, { headers: { "User-Agent": USER_AGENT } });
-      }
-    }
-    if (!res.ok) {
+    if (!res?.ok) {
       return new Response("Upstream error", { status: 502 });
     }
 
@@ -106,9 +123,11 @@ export async function handleImageProxy(request: Request, env: Env): Promise<Resp
     }
 
     const body = await res.arrayBuffer();
+    // An original standing in for a failed resize gets another chance tomorrow.
+    const maxAge = width > 0 && !resized ? DAY_S : YEAR_S;
     const responseHeaders: Record<string, string> = {
       "Content-Type": contentType,
-      "Cache-Control": "public, max-age=31536000, s-maxage=31536000, immutable",
+      "Cache-Control": `public, max-age=${maxAge}, s-maxage=${maxAge}${maxAge === YEAR_S ? ", immutable" : ""}`,
       "Access-Control-Allow-Origin": "*",
     };
 
