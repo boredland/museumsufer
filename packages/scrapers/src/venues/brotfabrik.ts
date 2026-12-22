@@ -145,7 +145,9 @@ function parseEventBlock(block: string): ParsedEvent | null {
 
   const descRaw = META_DESC_RE.exec(block)?.[1];
   const description = descRaw ? truncate(decodeEntities(descRaw), 800) : null;
-  const imageUrl = META_IMAGE_RE.exec(block)?.[1] ?? null;
+  // An event without a picture names its own page here.
+  const metaImage = META_IMAGE_RE.exec(block)?.[1];
+  const imageUrl = metaImage && !metaImage.endsWith("/") ? metaImage : null;
 
   const slug = detailUrl ? slugFromUrl(detailUrl) : slugify(`${dt.date}-${title}`);
   const normalizedDetail = detailUrl ? normalizeUrl(detailUrl, BASE) : null;
