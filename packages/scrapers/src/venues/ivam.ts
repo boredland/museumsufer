@@ -1,6 +1,17 @@
 import { todayIso } from "@museumsufer/core";
 import type { CanonicalScrapedEvent, VenueScrapeResult } from "../types";
-import { absolute, clean, EXHIBITION_LABEL, eventLabels, expectFound, fetchText, iso, monthNumber, parseDateSpan, VALENCIA } from "./_valencia";
+import {
+  absolute,
+  clean,
+  EXHIBITION_LABEL,
+  eventLabels,
+  expectFound,
+  fetchText,
+  iso,
+  monthNumber,
+  parseDateSpan,
+  VALENCIA,
+} from "./_valencia";
 
 /**
  * IVAM (Institut Valencià d'Art Modern). Its WordPress theme renders the
@@ -14,31 +25,61 @@ import { absolute, clean, EXHIBITION_LABEL, eventLabels, expectFound, fetchText,
  * ("Sábado 5 de septiembre, 11h", "14 y 28 noviembre"); those become one event each.
  * A range with no session list is kept only when it starts in the future (a play space
  * opening on a given day); standing offers that began in the past are dropped.
+ *
+ * The host answers 429 after a handful of quick requests from a CI runner, so the
+ * detail pages are read slowly, and one that stays refused is left out rather than
+ * failing the source: the hub keeps the sessions it already has on file.
  */
 const BASE = "https://ivam.es";
 const SLUG = "ivam";
+const DETAIL_PAUSE_MS = 1_500;
+const RETRY_PAUSE_MS = 10_000;
+/** Leaves room for one slow request before the hub's 90 s limit. */
+const DETAIL_BUDGET_MS = 60_000;
 
 export async function scrapeIvam(): Promise<VenueScrapeResult> {
   const today = todayIso();
-  const [exhibitions, activities] = await Promise.all([
-    fetchText(`${BASE}/es/exposiciones/`),
-    fetchText(`${BASE}/es/actividades/`),
-  ]);
+  const deadline = Date.now() + DETAIL_BUDGET_MS;
+  const exhibitions = await fetchText(`${BASE}/es/exposiciones/`);
+  const activities = await fetchText(`${BASE}/es/actividades/`);
   const events = [...expectFound(parseCards(exhibitions, today, true), "ivam.es exposiciones")];
+  const skipped: string[] = [];
   for (const card of expectFound(parseCards(activities, today, false), "ivam.es actividades")) {
-    if (card.end_date) events.push(...(await expandSessions(card, today)));
-    else events.push(card);
+    if (!card.end_date) {
+      events.push(card);
+      continue;
+    }
+    const html = await fetchDetail(card.detail_url!, deadline);
+    if (html === null) skipped.push(card.title);
+    else events.push(...expandSessions(card, html, today));
   }
+  if (skipped.length > 0) console.warn(`ivam: ${skipped.length} detail pages not read: ${skipped.join("; ")}`);
   return { source_slug: SLUG, display_name: "IVAM", events };
+}
+
+/** One detail page, retried once after a pause; null when refused or out of time. */
+async function fetchDetail(url: string, deadline: number): Promise<string | null> {
+  for (const pause of [DETAIL_PAUSE_MS, RETRY_PAUSE_MS]) {
+    if (Date.now() + pause > deadline) return null;
+    await new Promise((resolve) => setTimeout(resolve, pause));
+    try {
+      return await fetchText(url);
+    } catch (err) {
+      console.warn(`ivam: ${(err as Error).message}`);
+    }
+  }
+  return null;
 }
 
 const WEEKDAY = "(?:lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo)";
 // "Sábado 5 de septiembre, 11h" / "14 y 28 noviembre" / "Domingo 07 febrero, 12h"; must open the line.
-const SESSION_RE = new RegExp(`^\\s*(?:${WEEKDAY}\\s+)?(\\d{1,2}(?:\\s*(?:,|y)\\s*\\d{1,2})*)\\s+(?:de\\s+)?([A-Za-zñ]+)(?:\\s+de\\s+(\\d{4}))?`, "i");
+const SESSION_RE = new RegExp(
+  `^\\s*(?:${WEEKDAY}\\s+)?(\\d{1,2}(?:\\s*(?:,|y)\\s*\\d{1,2})*)\\s+(?:de\\s+)?([A-Za-zñ]+)(?:\\s+de\\s+(\\d{4}))?`,
+  "i",
+);
 const TIME_RE = /\b(\d{1,2})(?::(\d{2}))?\s*h\b/;
 
-async function expandSessions(card: CanonicalScrapedEvent, today: string): Promise<CanonicalScrapedEvent[]> {
-  const html = await fetchText(card.detail_url!);
+function expandSessions(card: CanonicalScrapedEvent, html: string, today: string): CanonicalScrapedEvent[] {
   const body = html.slice(html.indexOf("<main"), html.indexOf("Relacionados"));
   const lines = body
     .replace(/<\/(?:p|li|div|h\d)>|<br\s*\/?>/gi, "\n")
