@@ -32,6 +32,8 @@ interface State {
   /** Escalation is scoped to the scraper phase; the enrichment passes (TMDb,
    *  OMDb, DeepL) have their own retry and quota semantics. */
   escalate: boolean;
+  /** Second pass over failed scrapers: the proxy goes first for every host. */
+  proxyFirst: boolean;
   /** host → the proxy was needed; its next request goes there first. Per
    *  process, never persisted: a block that lifts should cost one request. */
   gated: Set<string>;
@@ -53,7 +55,15 @@ let state: State | null = null;
 export function installScrapeFetch(deadlineMs: number): void {
   if (state) return;
   const original = globalThis.fetch;
-  const s: State = { deadlineMs, proxy: null, escalate: false, gated: new Set(), dead: new Set(), rescued: new Map() };
+  const s: State = {
+    deadlineMs,
+    proxy: null,
+    escalate: false,
+    proxyFirst: false,
+    gated: new Set(),
+    dead: new Set(),
+    rescued: new Map(),
+  };
   state = s;
   globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) =>
     ladder(original, s, input, init)) as typeof fetch;
@@ -66,11 +76,23 @@ export function openEscalation(proxy: ProxyConfig | null): () => Map<string, num
   const s = state;
   s.proxy = proxy;
   s.escalate = proxy !== null;
+  s.proxyFirst = false;
   s.rescued = new Map();
   return () => {
     s.escalate = false;
+    s.proxyFirst = false;
     return s.rescued;
   };
+}
+
+/**
+ * From here to the end of the scraper phase, try the proxy before the direct
+ * route. The ladder only recognises a refusal by its status; a host that
+ * answers a runner with a block page and a 200 shows up as a scraper that
+ * finds no rows, and only asking again from another address tells the two apart.
+ */
+export function preferProxy(): void {
+  if (state?.escalate) state.proxyFirst = true;
 }
 
 async function ladder(
@@ -92,6 +114,17 @@ async function ladder(
     });
 
   if (s.gated.has(target.host)) return viaProxy();
+
+  if (s.proxyFirst) {
+    try {
+      const res = await viaProxy();
+      if (res.ok) return res;
+      await res.body?.cancel();
+    } catch (err) {
+      if (init?.signal?.aborted) throw err;
+    }
+    return direct();
+  }
 
   let refused: Response | null = null;
   let failure: unknown = null;

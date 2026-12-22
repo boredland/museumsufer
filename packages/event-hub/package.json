@@ -13,6 +13,7 @@
   "scripts": {
     "scrape": "bun scripts/scrape.ts",
     "query": "bun bin/query.ts",
+    "test": "bun test",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

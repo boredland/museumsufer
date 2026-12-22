@@ -4,7 +4,7 @@ import { fnv1a } from "@museumsufer/core/hash";
 import type { CanonicalScrapedEvent, ProxyConfig, ScrapedLabel, ScraperContext } from "@museumsufer/scrapers";
 import { coordinatesFor, VENUE_SCRAPERS, withinGeofence } from "@museumsufer/scrapers";
 import PQueue from "p-queue";
-import { installScrapeFetch, openEscalation } from "./fetch";
+import { installScrapeFetch, openEscalation, preferProxy } from "./fetch";
 import { enrichFilmPosters, type TmdbCache } from "./tmdb";
 import type { CanonicalEvent, EventHubData, Label } from "./types";
 
@@ -104,14 +104,25 @@ export async function runHub(previous: EventHubData, opts: RunOptions = {}): Pro
   installScrapeFetch(REQUEST_TIMEOUT_MS);
   const closeEscalation = openEscalation(ctx.proxy);
   const queue = new PQueue({ concurrency: opts.concurrency ?? DEFAULT_CONCURRENCY });
-  for (const { slug, run } of VENUE_SCRAPERS) {
+  // Scrapers to run once more through the proxy: those that threw, and those
+  // that came back empty while the last run still knew upcoming events.
+  const upcomingBefore = new Set(previous.events.filter((e) => e.date > today).map((e) => e.source_slug));
+  const failed: (typeof VENUE_SCRAPERS)[number][] = [];
+  const enqueue = (scraper: (typeof VENUE_SCRAPERS)[number], retry: boolean): void => {
+    const { slug, run } = scraper;
     queue.add(async () => {
       try {
         const raw = await withTimeout(run(ctx), SCRAPER_TIMEOUT_MS);
         const results = Array.isArray(raw) ? raw : [raw];
+        const nothing = results.every((r) => r.events.length === 0);
+        if (nothing && !retry && ctx.proxy && results.some((r) => upcomingBefore.has(r.source_slug))) {
+          failed.push(scraper);
+          log(`${slug}: first attempt found nothing, though upcoming events are on file`);
+          return;
+        }
         for (const result of results) {
           const label = results.length === 1 ? slug : `${slug}/${result.source_slug}`;
-          log(`${label}: ${result.events.length} canonical events`);
+          log(`${label}: ${result.events.length} canonical events${retry ? " (second attempt, via proxy)" : ""}`);
           if (result.display_name) venueNames[result.source_slug] = result.display_name;
           for (const scraped of result.events) {
             const coords = resolveCoords(scraped, result.source_slug);
@@ -128,11 +139,22 @@ export async function runHub(previous: EventHubData, opts: RunOptions = {}): Pro
         }
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
-        log(`${slug}: FAIL — ${msg}`);
+        if (!retry && ctx.proxy) {
+          failed.push(scraper);
+          log(`${slug}: first attempt failed — ${msg}`);
+        } else {
+          log(`${slug}: FAIL — ${msg}`);
+        }
       }
     });
-  }
+  };
+  for (const scraper of VENUE_SCRAPERS) enqueue(scraper, false);
   await queue.onIdle();
+  if (failed.length > 0) {
+    preferProxy();
+    for (const scraper of failed) enqueue(scraper, true);
+    await queue.onIdle();
+  }
   const rescued = closeEscalation();
   if (rescued.size > 0) {
     const hosts = [...rescued].sort((a, b) => a[0].localeCompare(b[0])).map(([h, n]) => `${h} (${n})`);
