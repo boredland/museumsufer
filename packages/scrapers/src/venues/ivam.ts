@@ -28,7 +28,9 @@ import {
  *
  * The host answers 429 after a handful of quick requests from a CI runner, so the
  * detail pages are read slowly, and one that stays refused is left out rather than
- * failing the source: the hub keeps the sessions it already has on file.
+ * failing the source: the hub keeps the sessions it already has on file, for 14 days.
+ * Often not all pages fit the time budget, so each day starts one page further on
+ * and every page gets its turn well within that.
  */
 const BASE = "https://ivam.es";
 const SLUG = "ivam";
@@ -44,17 +46,24 @@ export async function scrapeIvam(): Promise<VenueScrapeResult> {
   const activities = await fetchText(`${BASE}/es/actividades/`);
   const events = [...expectFound(parseCards(exhibitions, today, true), "ivam.es exposiciones")];
   const skipped: string[] = [];
-  for (const card of expectFound(parseCards(activities, today, false), "ivam.es actividades")) {
-    if (!card.end_date) {
-      events.push(card);
-      continue;
-    }
+  const cards = expectFound(parseCards(activities, today, false), "ivam.es actividades");
+  events.push(...cards.filter((c) => !c.end_date));
+  for (const card of rotate(
+    cards.filter((c) => c.end_date),
+    today,
+  )) {
     const html = await fetchDetail(card.detail_url!, deadline);
     if (html === null) skipped.push(card.title);
     else events.push(...expandSessions(card, html, today));
   }
   if (skipped.length > 0) console.warn(`ivam: ${skipped.length} detail pages not read: ${skipped.join("; ")}`);
   return { source_slug: SLUG, display_name: "IVAM", events };
+}
+
+/** Starts the list one place later each day; the same all day long, so reruns agree. */
+function rotate<T>(items: T[], today: string): T[] {
+  const start = items.length > 0 ? (Date.parse(today) / 86_400_000) % items.length : 0;
+  return [...items.slice(start), ...items.slice(0, start)];
 }
 
 /** One detail page, retried once after a pause; null when refused or out of time. */
