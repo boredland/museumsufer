@@ -923,6 +923,16 @@ export const SYNTHESIZED_VENUES: VenueConfig[] = [
     default_genre: "sacred",
   },
   {
+    slug: "hdkv-heidelberg",
+    name: "Heidelberger Kunstverein",
+    address: "",
+    lat: 49.411,
+    lon: 8.705,
+    city: "heidelberg",
+    website_url: "https://www.hdkv.de",
+    default_genre: "classical",
+  },
+  {
     slug: "heidelberger-fruehling",
     name: "Heidelberger Frühling",
     address: "",
