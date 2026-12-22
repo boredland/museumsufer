@@ -90,7 +90,9 @@ const TIME_RE = /\b(\d{1,2})(?::(\d{2}))?\s*h\b/;
 
 function expandSessions(card: CanonicalScrapedEvent, html: string, today: string): CanonicalScrapedEvent[] {
   const body = html.slice(html.indexOf("<main"), html.indexOf("Relacionados"));
+  // Only tags break lines: the source puts "Horario:" and "17:30h" on separate ones.
   const lines = body
+    .replace(/\s+/g, " ")
     .replace(/<\/(?:p|li|div|h\d)>|<br\s*\/?>/gi, "\n")
     .split("\n")
     .map((l) => clean(l))
