@@ -122,7 +122,8 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "refresh-pdf-cache": "bun scripts/refresh-pdf-cache.ts",
-    "refresh-html-cache": "bun scripts/refresh-html-cache.ts"
+    "refresh-html-cache": "bun scripts/refresh-html-cache.ts",
+    "refresh-pfalz-index": "bun scripts/refresh-pfalz-index.ts"
   },
     "./venues/bach-wiesbaden": "./src/venues/bach-wiesbaden.ts",
     "./venues/lutherkirche-wiesbaden": "./src/venues/lutherkirche-wiesbaden.ts",

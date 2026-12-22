@@ -3,23 +3,26 @@ import { decodeEntities, stripHtml, todayIso, truncate } from "@museumsufer/core
 import PQueue from "p-queue";
 import { type ProxyConfig, proxyFetch } from "../proxy";
 import type { CanonicalScrapedEvent, VenueScrapeResult } from "../types";
+import { PFALZ_ELSEWHERE, PFALZ_NEXT_DATE } from "./_pfalz-de-index";
 
 /**
  * Pfalz tourism portal (TYPO3 since December 2026). The site has 1,300+ events
- * region-wide, but only the Landau-area ones belong here, so we lean on two
- * cheap pre-filters before fetching:
+ * region-wide, but only the Landau-area ones belong here. The sitemap lists
+ * every event URL, yet neither it nor the URL says where an event takes place
+ * (slugs are cut at ~35 characters), and reading all pages takes minutes.
  *
- *   1. The paged event sitemap exposes every event URL up front. We slug-filter
- *      against a Landau-area keyword list (Landau + Landauer-Land villages
- *      + close SÜW villages), which leaves ~50 candidates.
- *   2. Each detail page carries an `Event` JSON-LD block with the address. We
- *      re-verify the city against the same allowlist — slugs lie sometimes.
+ * So the committed `_pfalz-de-index.ts` records what earlier reads found:
+ * pages outside the area are skipped for good, local ones until their next
+ * date comes within the horizon. Pages the index doesn't know are always read,
+ * so a stale index costs requests, not events. Refresh it now and then with
+ * `bun scripts/refresh-pfalz-index.ts` (see there).
  *
- * Dates come from the page's info box: "Nächster Termin" plus a "Weitere
- * Termine" list. Recurring events (Wochenmärkte etc.) emit one canonical event
- * per occurrence in the next OCCURRENCE_HORIZON_DAYS so the date strip lights
- * up correctly; occurrences beyond the horizon are dropped to keep the
- * bundle small.
+ * Each detail page carries an `Event` JSON-LD block with the address. Dates
+ * come from the page's info box: "Nächster Termin" plus a "Weitere Termine"
+ * list. Recurring events (Wochenmärkte etc.) emit one canonical event per
+ * occurrence in the next OCCURRENCE_HORIZON_DAYS so the date strip lights up
+ * correctly; occurrences beyond the horizon are dropped to keep the bundle
+ * small.
  */
 
 const SOURCE_SLUG = "pfalz-de";
@@ -27,6 +30,8 @@ const SITEMAP_INDEX_URL = "https://www.pfalz.de/sitemap.xml";
 const UA = "museumsufer event-hub crawler / contact: jonas@bgdlabs.com";
 const OCCURRENCE_HORIZON_DAYS = 30;
 const FETCH_CONCURRENCY = 6;
+// More unknown pages than this and a run may no longer fit the budget.
+const STALE_INDEX_WARNING = 150;
 // Both budgets must stay under the hub's 90s per-scraper timeout, or the run
 // is killed before the partial-result path below can return anything.
 const OVERALL_BUDGET_MS = 70_000;
@@ -36,63 +41,7 @@ const OVERALL_BUDGET_MS = 70_000;
 // and the cap guards against whichever side stalls.
 const SITEMAP_TIMEOUT_MS = 30_000;
 
-/** Slug-keyword filter — first cheap pass against the sitemap. Names
- *  normalised to ASCII so we hit umlaut variants too. The corridor covers
- *  ~25 km of the Südliche Weinstraße north-south axis. */
-const SLUG_KEYWORDS = [
-  "landau",
-  "moerzheim",
-  "morzheim",
-  "wollmesheim",
-  "nussdorf",
-  "godramstein",
-  "dammheim",
-  "queichheim",
-  "arzheim",
-  "birkweiler",
-  "ranschbach",
-  "frankweiler",
-  "siebeldingen",
-  "leinsweiler",
-  "eschbach",
-  "bornheim",
-  "knoeringen",
-  "knoringen",
-  "roschbach",
-  "hainfeld",
-  "edesheim",
-  "edenkoben",
-  "rhodt",
-  "rietburg",
-  "weyher",
-  "burrweiler",
-  "gleisweiler",
-  "kirrweiler",
-  "maikammer",
-  "sankt-martin",
-  "st-martin",
-  "neustadt",
-  "hambach",
-  "gimmeldingen",
-  "mussbach",
-  "haardt",
-  "diedesfeld",
-  "koenigsbach",
-  "konigsbach",
-  "geinsheim",
-  "lachen-speyer",
-];
-
 const CITY_ALLOWLIST = new Set([
-  "Landau in der Pfalz",
-  "Landau",
-  "Landau-Mörzheim",
-  "Landau-Wollmesheim",
-  "Landau-Nußdorf",
-  "Landau-Godramstein",
-  "Landau-Dammheim",
-  "Landau-Queichheim",
-  "Landau-Arzheim",
   "Birkweiler",
   "Ranschbach",
   "Frankweiler",
@@ -124,20 +73,21 @@ const CITY_ALLOWLIST = new Set([
   "Duttweiler",
 ]);
 
-const CITY_PREFIXES = ["Neustadt", "Edenkoben"];
+// Spelled many ways: "Landau/Pfalz", "Landau - Dammheim", "Neustadt/Weinstr.".
+const CITY_PREFIXES = ["Landau", "Neustadt", "Edenkoben"];
 
-function cityMatches(city: string | undefined): boolean {
+export function isLocalCity(city: string | undefined): boolean {
   if (!city) return false;
   if (CITY_ALLOWLIST.has(city)) return true;
   return CITY_PREFIXES.some((p) => city.startsWith(p));
 }
 
-interface Occurrence {
+export interface Occurrence {
   date: string;
   time: string | null;
 }
 
-interface DetailPage {
+export interface DetailPage {
   slug: string;
   url: string;
   title: string;
@@ -157,16 +107,17 @@ export async function scrapePfalzDe(proxy: ProxyConfig | null = null): Promise<V
 }
 
 async function scrapeInner(budget: AbortSignal, proxy: ProxyConfig | null): Promise<CanonicalScrapedEvent[]> {
-  const { candidates, transport } = await resolveTransport(proxy);
+  const { urls, transport } = await resolveTransport(proxy);
+  const today = todayIso();
+  const horizon = addDaysIso(today, OCCURRENCE_HORIZON_DAYS);
+  const candidates = selectPages(urls, horizon);
 
   const detailPages = await fetchAllDetailPages(candidates, budget, transport);
   if (detailPages.length === 0) throw new Error(`none of ${candidates.length} event pages could be read`);
-  const today = todayIso();
-  const horizon = addDaysIso(today, OCCURRENCE_HORIZON_DAYS);
 
   const events: CanonicalScrapedEvent[] = [];
   for (const page of detailPages) {
-    if (!cityMatches(page.city)) continue;
+    if (!isLocalCity(page.city)) continue;
     for (const ev of expandOccurrences(page, today, horizon)) {
       events.push(ev);
     }
@@ -174,9 +125,27 @@ async function scrapeInner(budget: AbortSignal, proxy: ProxyConfig | null): Prom
   return events;
 }
 
+/** Known local pages first, so that a run cut short by the budget loses
+ *  unknown pages rather than events we know of. */
+function selectPages(urls: string[], horizon: string): string[] {
+  const due: string[] = [];
+  const unknown: string[] = [];
+  for (const url of urls) {
+    const slug = slugOf(url);
+    if (!slug || PFALZ_ELSEWHERE.has(slug)) continue;
+    const next = PFALZ_NEXT_DATE[slug];
+    if (next === undefined) unknown.push(url);
+    else if (next <= horizon) due.push(url);
+  }
+  if (unknown.length > STALE_INDEX_WARNING) {
+    console.warn(`pfalz-de: ${unknown.length} pages missing from the index, run scripts/refresh-pfalz-index.ts`);
+  }
+  return [...due, ...unknown];
+}
+
 /**
  * Fetch the sitemap over both transports at once and keep whichever answers
- * first — that one then serves the ~50 detail fetches.
+ * first — that one then serves the detail fetches.
  *
  * Both are unreliable in different ways: direct fetches hang (the origin drops
  * the connection rather than refusing it) and the fetch proxy currently 502s on
@@ -185,15 +154,13 @@ async function scrapeInner(budget: AbortSignal, proxy: ProxyConfig | null): Prom
  * starts, which can exhaust OVERALL_BUDGET_MS on its own; racing costs one
  * extra request and bounds the wait at the faster transport.
  */
-async function resolveTransport(
-  proxy: ProxyConfig | null,
-): Promise<{ candidates: string[]; transport: ProxyConfig | null }> {
+async function resolveTransport(proxy: ProxyConfig | null): Promise<{ urls: string[]; transport: ProxyConfig | null }> {
   const attempts: Array<ProxyConfig | null> = proxy ? [proxy, null] : [null];
   const races = attempts.map(async (transport) => {
-    const candidates = await fetchSitemapUrls(transport);
+    const urls = await fetchSitemapUrls(transport);
     // Reject so Promise.any skips this transport and waits for the other.
-    if (candidates.length === 0) throw new Error("empty sitemap");
-    return { candidates, transport };
+    if (urls.length === 0) throw new Error("empty sitemap");
+    return { urls, transport };
   });
   try {
     return await Promise.any(races);
@@ -202,15 +169,14 @@ async function resolveTransport(
   }
 }
 
-async function fetchSitemapUrls(proxy: ProxyConfig | null): Promise<string[]> {
+export async function fetchSitemapUrls(proxy: ProxyConfig | null): Promise<string[]> {
   try {
     const index = await fetchTextWithTimeout(SITEMAP_INDEX_URL, SITEMAP_TIMEOUT_MS, proxy);
     const sitemaps = extractLocs(index).filter((u) => u.startsWith("https://www.pfalz.de/veranstaltungen-sitemap/"));
     const pages = await Promise.all(sitemaps.map((u) => fetchTextWithTimeout(u, SITEMAP_TIMEOUT_MS, proxy)));
-    const urls = pages.flatMap(extractLocs).filter((u) => {
-      const slug = slugOf(u);
-      return slug != null && matchesSlugKeyword(slug);
-    });
+    // A missing page would silently drop a third of the events.
+    if (pages.includes(null)) throw new Error("incomplete event sitemap");
+    const urls = pages.flatMap(extractLocs).filter((u) => slugOf(u) != null);
     return [...new Set(urls)];
   } catch (err) {
     console.warn(`pfalz-de sitemap: ${(err as Error).message}`);
@@ -222,25 +188,20 @@ function extractLocs(xml: string | null): string[] {
   return [...(xml ?? "").matchAll(/<loc>\s*([^<]+?)\s*<\/loc>/g)].map((m) => decodeEntities(m[1]));
 }
 
-function slugOf(url: string): string | undefined {
+export function slugOf(url: string): string | undefined {
   return match(url, /^https:\/\/www\.pfalz\.de\/veranstaltungen\/([^/]+)\/event\.html$/);
 }
 
-function matchesSlugKeyword(slug: string): boolean {
-  const lower = slug.toLowerCase();
-  return SLUG_KEYWORDS.some((kw) => lower.includes(kw));
-}
-
-async function fetchAllDetailPages(
+export async function fetchAllDetailPages(
   urls: string[],
-  budget: AbortSignal,
+  budget: AbortSignal | null,
   proxy: ProxyConfig | null,
 ): Promise<DetailPage[]> {
   const queue = new PQueue({ concurrency: FETCH_CONCURRENCY });
   const out: DetailPage[] = [];
   for (const url of urls) {
     queue.add(async () => {
-      if (budget.aborted) return;
+      if (budget?.aborted) return;
       try {
         const html = await fetchTextWithTimeout(url, 15_000, proxy);
         if (html == null) return;
@@ -304,7 +265,8 @@ function parseOccurrences(html: string): Occurrence[] {
   const text = stripHtml(`${next ?? ""} ${further ?? ""}`);
   return [...text.matchAll(/(\d{2})\.(\d{2})\.(\d{4})(?:[\s,]+(\d{2}:\d{2}))?/g)].map((m) => ({
     date: `${m[3]}-${m[2]}-${m[1]}`,
-    time: m[4] && m[4] !== "00:00" ? m[4] : null,
+    // Midnight, or a minute past it, stands for "all day".
+    time: m[4] && m[4] !== "00:00" && m[4] !== "00:01" ? m[4] : null,
   }));
 }
 
