@@ -213,6 +213,16 @@ export const SYNTHESIZED_VENUES: VenueConfig[] = [
     default_genre: "world",
   },
   {
+    slug: "bergisch-ev-freikirchliche-gemeinde-vohwinkel",
+    name: "Ev. Freikirchliche Gemeinde Vohwinkel",
+    address: "",
+    lat: 51.256,
+    lon: 7.15,
+    city: "wuppertal",
+    website_url: "https://www.wuppertal-live.de",
+    default_genre: "classical",
+  },
+  {
     slug: "bergisch-ev-kirche-wald",
     name: "Ev. Kirche Wald",
     address: "",
@@ -341,16 +351,6 @@ export const SYNTHESIZED_VENUES: VenueConfig[] = [
     city: "wuppertal",
     website_url: "https://www.wuppertal-live.de",
     default_genre: "world",
-  },
-  {
-    slug: "bergisch-k49",
-    name: "K49",
-    address: "",
-    lat: 51.256,
-    lon: 7.15,
-    city: "wuppertal",
-    website_url: "https://www.wuppertal-live.de",
-    default_genre: "experimental",
   },
   {
     slug: "bergisch-kath-kirche-st-joseph-in-ronsdorf",

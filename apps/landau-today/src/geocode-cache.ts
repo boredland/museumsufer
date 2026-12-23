@@ -626,6 +626,7 @@ export const GEOCODE_CACHE: Record<string, [number, number]> = {
   "seminarzentrum st. elisabeth|landau in der pfalz": [49.198283, 8.112344],
   "seniorenbüro landau waffenstr. 5|landau in der pfalz": [49.198283, 8.112344],
   "seniorenbüro landau, waffenstr. 5|landau in der pfalz": [49.198283, 8.112344],
+  "siebeldingen|siebeldingen": [49.209004, 8.05788],
   "skulptur steffie pedersen|kirrweiler": [49.634729, 7.500757],
   "skulptur three pillars|kirrweiler": [49.634729, 7.500757],
   "slevogthof schlossgut neukastel|leinsweiler": [49.182507, 8.020491],
