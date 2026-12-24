@@ -862,6 +862,7 @@ export const GEOCODE_CACHE: Record<string, [number, number]> = {
   "weingut willli altschuh|landau - wollmesheim": [49.181409, 8.086063],
   "weingut winfried seeber|st. martin": [49.29821, 8.105824],
   "weingut wittmann|impflingen": [49.162154, 8.114798],
+  "weingut zöller-lagas|neustadt-duttweiler": [49.299742, 8.217078],
   "weingut ökonomierat lind|rohrbach": [49.887501, 7.420905],
   "weingut-edelbrennerei hubert müller|maikammer": [49.306717, 8.13433],
   "weinhaus geiger|dierbach": [49.083916, 8.066572],
