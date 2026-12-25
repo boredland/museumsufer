@@ -393,6 +393,7 @@ export const GEOCODE_CACHE: Record<string, [number, number]> = {
   "lgs skatepark|landau in der pfalz": [49.198283, 8.112344],
   "lgs-gelände|landau in der pfalz": [49.198283, 8.112344],
   "linkes zentrum \"kätche brunner\"|landau in der pfalz": [49.198283, 8.112344],
+  "lions club bad bergzabern|bad bergzabern": [49.102808, 7.999127],
   "liva cafe|landau/pfalz": [49.196234, 8.111915],
   "lobby für kinder e.v.|klingenmünster": [49.139546, 8.018758],
   "logo landau|landau in der pfalz": [49.194348, 8.112587],
