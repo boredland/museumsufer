@@ -57,15 +57,6 @@ export const SYNTHESIZED_CINEMAS: CinemaConfig[] = [
     website_url: "https://www.wuppertal-live.de",
   },
   {
-    slug: "bergisch-kubis-musik-cafe",
-    name: "Kubis Musik-Café",
-    address: "",
-    lat: 51.256,
-    lon: 7.15,
-    city: "wuppertal",
-    website_url: "https://www.wuppertal-live.de",
-  },
-  {
     slug: "blankeneser-kino",
     name: "Blankeneser Kino",
     address: "",
@@ -324,7 +315,7 @@ export const SYNTHESIZED_CINEMAS: CinemaConfig[] = [
     lat: 51.258,
     lon: 7.148,
     city: "wuppertal",
-    website_url: "https://www.kinoheld.de",
+    website_url: "https://www.wuppertal-live.de",
   },
   {
     slug: "saarlandmuseum",

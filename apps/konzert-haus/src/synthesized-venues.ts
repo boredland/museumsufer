@@ -150,7 +150,7 @@ export const SYNTHESIZED_VENUES: VenueConfig[] = [
     lon: 7.15,
     city: "wuppertal",
     website_url: "https://www.wuppertal-live.de",
-    default_genre: "sacred",
+    default_genre: "classical",
   },
   {
     slug: "bergisch-cinemaxx-wuppertal",
