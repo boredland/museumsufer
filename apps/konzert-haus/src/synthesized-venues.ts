@@ -1113,16 +1113,6 @@ export const SYNTHESIZED_VENUES: VenueConfig[] = [
     default_genre: "classical",
   },
   {
-    slug: "lutherkirche-wiesbaden",
-    name: "Lutherkirche Wiesbaden",
-    address: "",
-    lat: 50.078,
-    lon: 8.238,
-    city: "wiesbaden",
-    website_url: "https://lutherkirche-wiesbaden.reservix.de",
-    default_genre: "classical",
-  },
-  {
     slug: "mut-theater",
     name: "MUT! Theater",
     address: "",
