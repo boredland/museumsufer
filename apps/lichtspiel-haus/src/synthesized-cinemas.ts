@@ -315,7 +315,7 @@ export const SYNTHESIZED_CINEMAS: CinemaConfig[] = [
     lat: 51.258,
     lon: 7.148,
     city: "wuppertal",
-    website_url: "https://www.wuppertal-live.de",
+    website_url: "https://www.kinoheld.de",
   },
   {
     slug: "saarlandmuseum",
