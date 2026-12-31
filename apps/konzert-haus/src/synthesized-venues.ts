@@ -1023,6 +1023,16 @@ export const SYNTHESIZED_VENUES: VenueConfig[] = [
     default_genre: "jazz",
   },
   {
+    slug: "jazz-valencia-ca-revolta",
+    name: "Ca Revolta",
+    address: "",
+    lat: 39.4748,
+    lon: -0.3811,
+    city: "valencia",
+    website_url: "https://www.jazzvalencia.com",
+    default_genre: "jazz",
+  },
+  {
     slug: "jazzinstitut-darmstadt",
     name: "Jazzinstitut Darmstadt",
     address: "",
@@ -1070,16 +1080,6 @@ export const SYNTHESIZED_VENUES: VenueConfig[] = [
     lon: 9.9793,
     city: "hamburg",
     website_url: "https://kellertheater.de",
-    default_genre: "classical",
-  },
-  {
-    slug: "klabauter-theater",
-    name: "Klabauter Theater",
-    address: "",
-    lat: 53.5537,
-    lon: 10.0719,
-    city: "hamburg",
-    website_url: "https://www.klabauter-theater.de",
     default_genre: "classical",
   },
   {
