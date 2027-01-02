@@ -179,6 +179,7 @@ export const GEOCODE_CACHE: Record<string, [number, number]> = {
   "fest-spiel-haus|niederhorbach": [49.115637, 8.03191],
   "festplatz vor der turnhalle|landau-queichheim": [49.190729, 8.141532],
   "festsaal böchingen|böchingen": [49.23817, 8.093329],
+  "feuerwehrhaus|dörrenbach": [49.08972, 7.962518],
   "filmwelt landau|landau in der pfalz": [49.187855, 8.131842],
   "flora.fauna.funga - die naturerlebnisschule|neustadt-hambach": [49.330571, 8.13497],
   "fluggelände fmc offenbach|offenbach": [50.1055, 8.76107],
